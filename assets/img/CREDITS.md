@@ -24,3 +24,5 @@
 | verify/verify-stages.svg | 직접 그림 (`~/content/diagrams/verify.py`) | 본인 | 본인 저작 | 2026-12-30-four-stage-verification |
 | labplat/node-flow.svg | 직접 그림 (`~/content/diagrams/labplat.py`) | 본인 | 본인 저작 | 2026-12-30-esxi-lab-platform |
 | labplat/console-ready.jpg · node-job.jpg | 직접 찍은 labkit 화면 (공개 labkit 가이드 12 · 26번 그림을 jpg 로) | 본인 | 본인 저작 | 2026-12-30-esxi-lab-platform |
+| labreset/reset-flow.svg | 직접 그림 (`~/content/diagrams/labreset.py`) | 본인 | 본인 저작 | 2026-12-30-lab-reset-impact-analysis |
+| labreset/impact-high.jpg · quick-reset.jpg | 직접 찍은 labkit 화면 (공개 labkit 가이드 57 · 87번 그림을 jpg 로) | 본인 | 본인 저작 | 2026-12-30-lab-reset-impact-analysis |
