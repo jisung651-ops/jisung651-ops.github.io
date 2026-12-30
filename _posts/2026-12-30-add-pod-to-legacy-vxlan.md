@@ -1,4 +1,5 @@
 ---
+date: 2026-12-30 09:40:00 +0900
 title: "운영 중인 1세대 VXLAN 망에 새 Pod 붙이기"
 description: "Flood & Learn으로 돌아가는 기존 업무망을 멈추지 않고 Pod 하나를 더 붙인 과정. OSPF Multi-Area로 영향 범위를 나누고, 같은 RP와 같은 VNI-그룹 매핑으로 두 Pod를 한 L2로 묶고, vPC Anycast VTEP로 서버를 이중 연결"
 tags: [VXLAN, OSPF, PIM, vPC, Flood-and-Learn]

@@ -1,4 +1,5 @@
 ---
+date: 2026-12-30 09:00:00 +0900
 title: "PNETLab에서 EVPN 패브릭 만들다 막힌 곳 10가지"
 description: "Nexus 9000v, Arista vEOS를 PNETLab에 올려 VXLAN EVPN 패브릭을 만들면서 가상 환경 때문에 생긴 문제와 해결 방법"
 tags: [PNETLab, Nexus9000v, EVPN, VXLAN, MTU]

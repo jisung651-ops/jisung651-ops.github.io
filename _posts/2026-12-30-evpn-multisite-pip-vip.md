@@ -1,4 +1,5 @@
 ---
+date: 2026-12-30 09:10:00 +0900
 title: "EVPN Multi-Site: BGW, Anycast VIP, 그리고 PIP 함정"
 description: "VXLAN EVPN Multi-Site의 BGW가 하는 일(경로 재생성, 재캡슐화)과 PIP · VIP의 차이, 그리고 제어 평면은 정상인데 사이트 간 통신이 안 됐던 사례"
 tags: [EVPN, VXLAN, Multi-Site, BGW, DCI, Nexus9000v]

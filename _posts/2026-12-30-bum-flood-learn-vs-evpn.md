@@ -1,4 +1,5 @@
 ---
+date: 2026-12-30 09:20:00 +0900
 title: "Flood & Learn에서 BGP EVPN으로: BUM 처리 비교"
 description: "VXLAN에서 브로드캐스트 · 모르는 유니캐스트 · 멀티캐스트(BUM)를 어떻게 나르는지, 언더레이 멀티캐스트와 ingress replication을 실제 장비 출력으로 비교"
 tags: [VXLAN, EVPN, BUM, PIM, Multicast]

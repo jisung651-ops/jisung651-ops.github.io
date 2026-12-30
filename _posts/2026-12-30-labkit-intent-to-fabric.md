@@ -1,4 +1,5 @@
 ---
+date: 2026-12-30 09:30:00 +0900
 title: "의도 파일 하나로 EVPN 패브릭 짓기: 단계와 관문"
 description: "스파인 · 리프 수와 이미지, 테넌트만 적은 파일에서 주소 · AS · 설정을 계산하고, 언더레이부터 호스트 ping까지 단계마다 확인하며 짓는 과정. NX-OS와 vEOS를 섞을 때 맞춰야 하는 것들"
 tags: [EVPN, VXLAN, 자동화, labkit, PNETLab]
