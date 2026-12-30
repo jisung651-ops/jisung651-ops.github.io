@@ -229,3 +229,8 @@ a:visited { color: var(--accent); }
 /* minima 기본 표 글자색 덮기 */
 .post-content table, .post-content table td { color: var(--text-soft); }
 .post-content table td strong, .post-content table th { color: var(--text); }
+
+/* 큰 제목이 자체 구분선을 가지므로 --- 구분선은 숨김 */
+.post-content hr { display: none; }
+/* 꼬리: 이름 한 번만 */
+.site-footer .footer-heading { display: none; }
