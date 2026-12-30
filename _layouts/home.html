@@ -1,0 +1,24 @@
+---
+layout: default
+---
+<div class="home">
+  <section class="hero">
+    <p class="hero-kicker">Data Center Networking Notes</p>
+    <h1 class="hero-title">{{ site.title | escape }}</h1>
+    <div class="hero-body">{{ content }}</div>
+  </section>
+
+  <h2 class="list-heading">글</h2>
+  <ul class="post-cards">
+    {%- for post in site.posts -%}
+    <li>
+      <a class="post-card" href="{{ post.url | relative_url }}">
+        {%- if post.tags.size > 0 -%}<div class="post-tags">{% for t in post.tags limit:4 %}<span class="tag">{{ t }}</span>{% endfor %}</div>{%- endif -%}
+        <h3>{{ post.title | escape }}</h3>
+        {%- if post.description -%}<p>{{ post.description | escape }}</p>{%- endif -%}
+        <time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%Y년 %-m월 %-d일" }}</time>
+      </a>
+    </li>
+    {%- endfor -%}
+  </ul>
+</div>
