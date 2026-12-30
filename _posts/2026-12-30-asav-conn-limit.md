@@ -219,7 +219,7 @@ Conns                         21         256        100           255 System
 
 | 확인 | 명령 | 정상 |
 |---|---|---|
-| 연결 수와 한도 | `show resource usage \| i Conns` | 지금 값이 한도보다 충분히 작고, 거부 횟수가 늘지 않음 |
+| 연결 수와 한도 | `show resource usage` 의 Conns 줄 | 지금 값이 한도보다 충분히 작고, 거부 횟수가 늘지 않음 |
 | 장비로 가는 연결까지 | `show conn all` | 한 출발지가 대부분을 차지하지 않음 |
 | 특정 흐름의 결과 | `packet-tracer input …` | `Action: allow` |
 | 방화벽 안에서 버리는지 | 안 · 밖 `capture` | 들어온 수 = 나간 수 |
