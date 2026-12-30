@@ -18,3 +18,5 @@
 | mgmt/mgmt-design.svg · mgmt-triangle.svg | 직접 그림 (`~/content/diagrams/mgmt.py`) | 본인 | 본인 저작 | 2026-12-30-oob-management-network |
 | zabbix/zabbix-layers.svg · zabbix-flow.svg | 직접 그림 (`~/content/diagrams/zabbix.py`) | 본인 | 본인 저작 | 2026-12-30-zabbix-overlay-monitoring |
 | zabbix/zabbix-latest-overlay.jpg · zabbix-change-event.jpg | 직접 찍은 Zabbix 화면 (12/02 실습, 포트폴리오 공개본과 같은 것) | 본인 | 본인 저작 | 2026-12-30-zabbix-overlay-monitoring |
+| deploy/deploy-loop.svg | 직접 그림 (`~/content/diagrams/deploy.py`) | 본인 | 본인 저작 | 2026-12-30-policy-deploy-drift-ztp |
+| deploy/mfo-drift.jpg · mfo-ztp-approve.jpg | 직접 찍은 MFO 콘솔 화면 (12/02 실습, 포트폴리오 공개본에서 잘라 씀) | 본인 | 본인 저작 | 2026-12-30-policy-deploy-drift-ztp |
