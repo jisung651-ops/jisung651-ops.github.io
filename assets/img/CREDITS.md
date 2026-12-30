@@ -16,3 +16,5 @@
 | vxlan/vxlan-header.svg · vxlan-blackhole.svg | 직접 그림 (`~/content/diagrams/vxlan.py`) | 본인 | 본인 저작 | 2026-12-30-vxlan-header-mtu |
 | clos/clos-compare.svg · clos-scale.svg | 직접 그림 (`~/content/diagrams/clos.py`) | 본인 | 본인 저작 | 2026-12-30-why-clos |
 | mgmt/mgmt-design.svg · mgmt-triangle.svg | 직접 그림 (`~/content/diagrams/mgmt.py`) | 본인 | 본인 저작 | 2026-12-30-oob-management-network |
+| zabbix/zabbix-layers.svg · zabbix-flow.svg | 직접 그림 (`~/content/diagrams/zabbix.py`) | 본인 | 본인 저작 | 2026-12-30-zabbix-overlay-monitoring |
+| zabbix/zabbix-latest-overlay.jpg · zabbix-change-event.jpg | 직접 찍은 Zabbix 화면 (12/02 실습, 포트폴리오 공개본과 같은 것) | 본인 | 본인 저작 | 2026-12-30-zabbix-overlay-monitoring |
