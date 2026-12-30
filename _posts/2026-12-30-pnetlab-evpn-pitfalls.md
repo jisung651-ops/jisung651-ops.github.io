@@ -18,6 +18,12 @@ tags: [PNETLab, Nexus9000v, EVPN, VXLAN, MTU]
 
 처음에는 PNET 한 대였는데 메모리가 모자라 사이트별로 세 대로 나눴습니다. 그 뒤로는 PNET 끼리 ESXi 포트 그룹으로 이었고, 문제 절반이 여기서 나왔습니다.
 
+**이 글에서 알게 되는 것**
+
+- ESXi 포트 그룹 두 개가 왜 하나의 L2 로 합쳐질 수 있는가
+- BGP 세션이 "올라오긴 하는데 계속 끊기는" 건 왜 MTU 문제인가
+- VXLAN 이 붙이는 50바이트는 어디서 나오고, DF 핑은 왜 8972 로 하는가
+
 ---
 
 ## 1. 멀쩡하던 장비 핑이 갑자기 끊긴다
@@ -43,15 +49,25 @@ mysql -upnetlab -ppnetlab pnetlab_db -e 'select pod,username,lab_session from us
 - 포트 그룹 두 개를 **둘 다 VLAN ID 0** 으로 만들어서, 표준 vSwitch 안에서 하나의 L2 로 합쳐졌습니다.
 - Nexus 9000v 는 모든 포트가 **같은 MAC** 을 쓰고, 포트 기본값이 L2(VLAN 1) 입니다.
 
-포트 그룹마다 VLAN ID 를 다르게 주고(여기서는 101, 102), 장비 포트는 **연결하기 전에** `no switchport` 로 L3 로 바꿔서 해결했습니다.
+**왜 합쳐지나.** 표준 vSwitch 에서 포트 그룹은 VLAN ID 와 정책을 붙인 **이름표**일 뿐, 따로 떨어진 스위치가 아닙니다. 같은 vSwitch 안에서 VLAN ID 가 같으면 이름이 달라도 같은 브로드캐스트 도메인입니다. 그래서 "DCI-1", "DCI-2" 로 이름만 나눠 두면 양쪽 링크가 한 L2 로 묶여 루프가 생깁니다.
 
-그리고 ESXi 포트 그룹은 보안 설정 세 가지(무차별 모드, MAC 주소 변경, 위조 전송)를 모두 허용해야 PNET 안 장비의 프레임이 지나갑니다. 이건 PNET 을 ESXi 에 올릴 때 늘 하는 설정이라 빼먹기 쉽습니다.
+여기에 9000v 의 특성이 겹칩니다. 모든 포트가 같은 MAC 을 쓰니, 한 포트로 나간 BPDU 가 다른 포트로 돌아오면 스위치는 이걸 자기 자신의 BPDU 로 봅니다.
+
+포트 그룹마다 VLAN ID 를 다르게 주고(여기서는 101, 102), 장비 포트는 **연결하기 전에** `no switchport` 로 L3 로 바꿔서 해결했습니다. 패브릭 링크는 원래 L3 가 맞습니다. 스파인-리프에서는 STP 대신 라우팅(ECMP)으로 경로를 나누기 때문입니다.
+
+그리고 ESXi 포트 그룹은 보안 설정 세 가지(무차별 모드, MAC 주소 변경, 위조 전송)를 모두 허용해야 PNET 안 장비의 프레임이 지나갑니다. PNET VM 의 NIC 하나 뒤에 MAC 이 다른 장비가 수십 대 있기 때문입니다. vSphere 7.0 부터는 MAC 주소 변경과 위조 전송의 기본값이 거부(Reject)로 바뀌어서 더 빼먹기 쉽습니다.
 
 ## 3. EVPN 세션이 붙었다 끊겼다를 반복한다
 
 BGP EVPN 세션이 Up 은 되는데 몇 분마다 holdtimer 만료로 끊겼습니다.
 
-ESXi vSwitch 와 포트 그룹은 MTU 9000 으로 맞춰 뒀는데, **PNET VM 안의 NIC 와 브리지가 1500** 이었습니다. 작은 keepalive 는 지나가니까 세션은 올라오지만, 큰 BGP UPDATE 는 버려집니다. 그래서 "붙긴 하는데 계속 끊기는" 이상한 모양이 나옵니다.
+ESXi vSwitch 와 포트 그룹은 MTU 9000 으로 맞춰 뒀는데, **PNET VM 안의 NIC 와 브리지가 1500** 이었습니다.
+
+**왜 이런 모양이 나오나.** 장비 인터페이스는 MTU 9000 이라서, TCP 는 MSS 를 9000 기준(약 8960)으로 정합니다. 세션을 맺을 때 오가는 OPEN, KEEPALIVE 는 수십 바이트라 1500 구간도 지나갑니다. 그래서 세션은 Established 까지 갑니다.
+
+그런데 경로가 많아지면 BGP 는 UPDATE 여러 개를 TCP 세그먼트 하나에 크게 묶어 보냅니다. 이 세그먼트가 1500 구간에서 버려집니다. 리눅스 브리지는 L2 장비라 "너무 크다"는 ICMP 를 돌려주지 않고 조용히 버리니, 보낸 쪽은 재전송만 반복합니다. 그동안 상대는 KEEPALIVE 도 못 받고 결국 hold timer 가 만료됩니다. 그래서 "붙긴 하는데 계속 끊기는" 이상한 모양이 나옵니다.
+
+이런 증상이 보이면 경로 중간 어딘가에 MTU 가 작은 구간이 있다고 의심하면 됩니다.
 
 PNET VM 안에서도 9000 으로 올리고, 재부팅 뒤에도 남도록 `/etc/network/interfaces` 에 넣었습니다.
 
@@ -60,7 +76,19 @@ post-up ip link set eth5 mtu 9000
 post-up ip link set pnet5 mtu 9000
 ```
 
-VXLAN 은 헤더가 50바이트 붙으니까 경로 전체를 9000 으로 맞춰야 합니다. 확인은 DF 비트를 켜고 큰 핑으로 합니다.
+**VXLAN 50바이트는 어디서 나오나.** VTEP 은 원래 이더넷 프레임 앞에 헤더를 네 겹 더 붙입니다.
+
+| 겹 | 크기 |
+|---|---|
+| 바깥 이더넷 | 14B |
+| 바깥 IPv4 | 20B |
+| UDP (목적지 4789) | 8B |
+| VXLAN (VNI 24비트 포함) | 8B |
+| 합계 | **50B** |
+
+서버가 1500 바이트 패킷을 보내면 언더레이에서는 1550 바이트가 됩니다. 언더레이 MTU 는 최소 1550 이 필요하고, 보통 여유 있게 9000(점보 프레임)으로 맞춥니다. 경로에 한 구간이라도 1500 이 있으면 큰 패킷만 사라집니다.
+
+**DF 핑은 왜 8972 인가.** MTU 9000 은 IP 패킷 크기입니다. 여기서 IP 헤더 20B 와 ICMP 헤더 8B 를 빼면 데이터는 8972B 까지 실을 수 있습니다. DF(조각내지 말 것) 비트를 켜고 8972 는 되고 8973 은 안 되면, 그 경로의 MTU 가 정확히 9000 이라는 뜻입니다.
 
 ```
 ping 10.0.0.2 df-bit packet-size 8972
@@ -94,7 +122,7 @@ copy running-config startup-config
 
 여기서 중요한 건 **저장하지 말고 `reload`** 하는 것입니다. 이 상태로 저장하면 startup-config 의 포트 설정까지 지워집니다. 다른 계정으로 같은 장비에 들어와 있는 사람이 있다면 저장하지 말라고 먼저 알려 두세요.
 
-그리고 9000v 는 **RAM 을 8GB 아래로 줄이지 마세요.** 실제로 대당 5.8~7.4GB 를 썼습니다. 메모리가 빠듯하면 OSPF hello 를 가끔 놓쳐서 이웃이 10분마다 끊기기도 합니다.
+메모리도 넉넉히 주세요. Cisco 문서는 9000v 에 **최소 10GB, 권장 12GB** 를 적고 있습니다. 실습에서는 장비 수가 많아 8GB 로 돌렸는데, 실제 사용량이 대당 5.8~7.4GB 였고 이 사건도 그 끝에서 났습니다. 메모리가 빠듯하면 OSPF hello 를 가끔 놓쳐서 이웃이 10분마다 끊기기도 합니다. 8GB 아래로는 줄이지 않는 게 좋습니다.
 
 ## 7. 트래픽 그래프에 몇 Tbps 가 찍힌다
 
@@ -104,7 +132,11 @@ Zabbix 공식 Nexus 템플릿을 붙였더니 실습 랩에서 Tbps 단위 트�
 
 ## 8. `suppress-arp` 가 거부된다
 
-ARP 억제를 켜려는데 명령이 거부됐습니다. 9000v 는 TCAM 영역을 먼저 나눠 줘야 합니다.
+ARP 억제를 켜려는데 명령이 거부됐습니다.
+
+**ARP 억제가 하는 일.** EVPN 에서는 리프가 Type-2 경로로 "이 IP 는 이 MAC" 을 이미 다 알고 있습니다. 그래서 서버가 ARP 요청을 보내면 패브릭 전체로 뿌리지 않고 리프가 대신 답할 수 있습니다. BUM 트래픽이 줄어듭니다. 이걸 하려면 리프가 ARP 패킷을 하드웨어에서 가로채 CPU 로 올려야 하고, 그 규칙이 들어갈 TCAM 자리가 필요합니다.
+
+9000v 는 이 TCAM 영역이 기본으로 0 이라, 다른 영역을 줄여서 자리를 먼저 만들어 줘야 합니다.
 
 ```
 hardware access-list tcam region racl 512
@@ -117,11 +149,11 @@ reload
 
 ## 9. BFD 가 안 올라온다
 
-PNET 가상 이미지(IOL, 9000v, vEOS)에서는 BFD 가 제대로 동작하지 않았습니다. 시간을 꽤 쓰다가 결국 BFD 를 빼고 기본 타이머로 갔습니다. 실습 설계에 BFD 가 있다면 처음부터 빼 두는 걸 권합니다.
+BFD 는 라우팅 프로토콜과 따로, 아주 짧은 주기(수백 ms)로 패킷을 주고받아 링크 장애를 1초 안에 알아내는 프로토콜입니다. OSPF 나 BGP 의 기본 타이머(수십 초)보다 훨씬 빨라서 실장비 패브릭에서는 거의 늘 씁니다. 그런데 PNET 가상 이미지(IOL, 9000v, vEOS)에서는 BFD 가 제대로 동작하지 않았습니다. 시간을 꽤 쓰다가 결국 BFD 를 빼고 기본 타이머로 갔습니다. 실습 설계에 BFD 가 있다면 처음부터 빼 두는 걸 권합니다.
 
 ## 10. ASAv 를 지나는 핑이 갑자기 막힌다
 
-어느 날부터 ASAv 를 지나는 트래픽이 막혔습니다. 평가판 라이선스의 **연결 한도 100** 을 Zabbix 프록시의 SNMP 연결(약 108개)이 다 쓰고 있었습니다.
+어느 날부터 ASAv 를 지나는 트래픽이 막혔습니다. 라이선스를 넣지 않은 ASAv 는 **연결 100개, 처리량 100 Kbps** 로 제한되는데, 이 연결 한도를 Zabbix 프록시의 SNMP 연결(약 108개)이 다 쓰고 있었습니다. ASA 는 UDP 도 상태(연결)로 관리해서, SNMP 폴링도 연결 하나씩 차지합니다.
 
 ```
 clear conn all protocol udp address <프록시 주소>
@@ -146,7 +178,42 @@ PNET 을 의심하게 되면 **먼저 해당 브리지에서 `tcpdump`** 해 보
 - PNET 사이 포트 그룹은 VLAN ID 를 서로 다르게, 보안 3종 허용, MTU 9000
 - PNET VM 안 NIC 와 브리지도 MTU 9000, 재부팅 뒤에도 남게
 - 9000v Day-0 에 `ssh key rsa 2048 force` 와 `boot nxos ...` 넣고 저장
-- 9000v RAM 8GB 유지
+- 9000v RAM 은 가능하면 권장값, 적어도 8GB 아래로는 줄이지 않기
 - BFD 는 계획에서 빼기
 
 전체 문제 목록(IOL, VPCS, 관리 서버 쪽 포함)은 [포트폴리오의 PNET 환경 문서](https://github.com/jisung651-ops/dc-netops-portfolio/blob/main/01-dc-mgmt-automation/8_PNET_%ED%99%98%EA%B2%BD_%EC%9D%B4%EC%8A%88%EC%99%80_%ED%95%B4%EA%B2%B0.md)에 있습니다.
+
+## 확인 문제
+
+<details markdown="1">
+<summary>1. 같은 vSwitch 에 VLAN ID 0 인 포트 그룹 "A", "B" 를 만들었습니다. A 에 붙은 VM 이 보낸 브로드캐스트는 B 의 VM 에게 갈까요?</summary>
+
+갑니다. 표준 vSwitch 의 포트 그룹은 정책을 붙인 이름표라서, 같은 vSwitch 안에서 VLAN ID 가 같으면 같은 브로드캐스트 도메인입니다. 나누려면 VLAN ID 를 다르게 주거나 vSwitch 를 따로 둬야 합니다.
+</details>
+
+<details markdown="1">
+<summary>2. 서버 MTU 가 1500 일 때 VXLAN 언더레이 MTU 는 최소 얼마여야 할까요? (IPv4 언더레이, 바깥 802.1Q 태그 없음)</summary>
+
+1550 입니다. 바깥 이더넷 14 + IPv4 20 + UDP 8 + VXLAN 8 = 50 바이트가 더 붙습니다. 실무에서는 여유 있게 9000 이상으로 맞춥니다.
+</details>
+
+<details markdown="1">
+<summary>3. BGP 세션이 Established 까지는 가는데 몇 분마다 hold timer 만료로 끊깁니다. 가장 먼저 의심할 것은?</summary>
+
+경로 중간의 MTU 불일치입니다. 작은 OPEN · KEEPALIVE 는 지나가지만 큰 UPDATE 세그먼트가 버려져 재전송만 반복되다 hold timer 가 만료됩니다. DF 비트 큰 핑으로 구간마다 확인합니다.
+</details>
+
+<details markdown="1">
+<summary>4. MTU 9000 경로에서 DF 핑 데이터 크기를 8972 로 하는 이유는?</summary>
+
+9000(IP 패킷) − IP 헤더 20 − ICMP 헤더 8 = 8972 입니다. 8972 는 되고 8973 은 안 되면 경로 MTU 가 정확히 9000 입니다.
+</details>
+
+## 참고 문서
+
+- [RFC 7348 — VXLAN](https://www.rfc-editor.org/rfc/rfc7348) (5절 프레임 형식, 4.3절 물리 인프라 요구사항 · MTU)
+- [RFC 5880 — BFD](https://www.rfc-editor.org/rfc/rfc5880)
+- [Cisco Nexus 9000v Guide 10.2(x) — 배포 (요구 사양)](https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/102x/9000v-9300v-9500v/cisco-nexus-9000v-9300v-9500v-guide-release-102x/m-nexus-9000v-deployment.html)
+- [Cisco Nexus 9000 VXLAN 설정 가이드 10.2(x) — VXLAN BGP EVPN (ARP 억제)](https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/102x/configuration/vxlan/cisco-nexus-9000-series-nx-os-vxlan-configuration-guide-release-102x/m_configuring_vxlan_bgp_evpn.html)
+- [vSphere — 표준 스위치 · 포트 그룹 보안 정책](https://techdocs.broadcom.com/us/en/vmware-cis/vsphere/vsphere/7-0/vsphere-networking/networking-policies/security-policy/configure-the-security-policy-for-a-vsphere-standard-switch-or-port-group.html)
+- [Cisco ASAv 소개 — 라이선스 없을 때 제한](https://www.cisco.com/c/en/us/td/docs/security/asa/asa912/asav/quick-start-book/asav-912-qsg/asav_intro.html)
