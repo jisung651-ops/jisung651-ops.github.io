@@ -14,3 +14,4 @@
 | ssp/ssp-ecmp.svg · ssp-why.svg | 직접 그림 (`~/content/diagrams/ssp.py`) | 본인 | 본인 저작 | 2026-12-30-super-spine-ecmp |
 | rtypes/rtypes-decode.svg · rtypes-who.svg | 직접 그림 (`~/content/diagrams/rtypes.py`) | 본인 | 본인 저작 | 2026-12-30-evpn-route-types |
 | vxlan/vxlan-header.svg · vxlan-blackhole.svg | 직접 그림 (`~/content/diagrams/vxlan.py`) | 본인 | 본인 저작 | 2026-12-30-vxlan-header-mtu |
+| clos/clos-compare.svg · clos-scale.svg | 직접 그림 (`~/content/diagrams/clos.py`) | 본인 | 본인 저작 | 2026-12-30-why-clos |
