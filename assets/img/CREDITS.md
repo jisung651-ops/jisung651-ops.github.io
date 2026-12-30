@@ -3,3 +3,4 @@
 | 파일 | 출처 (원본 링크) | 작가 | 라이선스 | 쓰는 글 |
 |---|---|---|---|---|
 | ms/ms-topology.svg · ms-reencap.svg · ms-pip-mismatch.svg | 직접 그림 (`~/content/diagrams/ms_pip.py`) | 본인 | 본인 저작 | 2026-12-30-evpn-multisite-pip-vip |
+| bum/bum-replication.svg · bum-matrix.svg | 직접 그림 (`~/content/diagrams/bum.py`) | 본인 | 본인 저작 | 2026-12-30-bum-flood-learn-vs-evpn |
