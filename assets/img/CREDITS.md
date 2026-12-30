@@ -22,3 +22,5 @@
 | deploy/mfo-drift.jpg · mfo-ztp-approve.jpg | 직접 찍은 MFO 콘솔 화면 (12/02 실습, 포트폴리오 공개본에서 잘라 씀) | 본인 | 본인 저작 | 2026-12-30-policy-deploy-drift-ztp |
 | asa-conn/asa-conn-table.svg | 직접 그림 (`~/content/diagrams/asaconn.py`) | 본인 | 본인 저작 | 2026-12-30-asav-conn-limit |
 | verify/verify-stages.svg | 직접 그림 (`~/content/diagrams/verify.py`) | 본인 | 본인 저작 | 2026-12-30-four-stage-verification |
+| labplat/node-flow.svg | 직접 그림 (`~/content/diagrams/labplat.py`) | 본인 | 본인 저작 | 2026-12-30-esxi-lab-platform |
+| labplat/console-ready.jpg · node-job.jpg | 직접 찍은 labkit 화면 (공개 labkit 가이드 12 · 26번 그림을 jpg 로) | 본인 | 본인 저작 | 2026-12-30-esxi-lab-platform |
