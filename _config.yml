@@ -1,0 +1,19 @@
+title: 네트워크 실습 기록
+description: 데이터센터 패브릭, 관제, 자동화를 직접 만들면서 막힌 곳과 푼 방법
+lang: ko
+theme: minima
+url: "https://jisung651-ops.github.io"
+baseurl: ""
+permalink: /:year/:month/:title/
+
+minima:
+  social_links:
+    github: jisung651-ops
+
+plugins:
+  - jekyll-feed
+  - jekyll-seo-tag
+  - jekyll-sitemap
+
+exclude:
+  - README.md
