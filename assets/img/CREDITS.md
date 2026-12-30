@@ -6,3 +6,4 @@
 | bum/bum-replication.svg · bum-matrix.svg | 직접 그림 (`~/content/diagrams/bum.py`) | 본인 | 본인 저작 | 2026-12-30-bum-flood-learn-vs-evpn |
 | labkit/labkit-pipeline.svg · labkit-as-rt.svg | 직접 그림 (`~/content/diagrams/labkit.py`) | 본인 | 본인 저작 | 2026-12-30-labkit-intent-to-fabric |
 | labkit/35-job-log.png · 36-fabric-dash.png · 57-impact-high.png | labkit 사용 가이드 화면 캡처 (github.com/jisung651-ops/labkit `docs/media/guide`) | 본인 | 본인 저작 | 2026-12-30-labkit-intent-to-fabric |
+| newpod/newpod-topology.svg · newpod-first-arp.svg | 직접 그림 (`~/content/diagrams/newpod.py`) | 본인 | 본인 저작 | 2026-12-30-add-pod-to-legacy-vxlan |

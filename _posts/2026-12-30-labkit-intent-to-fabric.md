@@ -143,7 +143,7 @@ EVPN 세션은 링크 주소가 아니라 **루프백 사이**에 맺습니다. 
 | 스파인이 EVPN 경로를 버림 | 스파인에는 VNI도 VRF도 없어서, 아무 RT도 import하지 않음. eBGP에서는 import하지 않는 RT의 경로를 버림 | NX-OS `retain route-target all` |
 | 넥스트 홉이 스파인으로 바뀜 | eBGP는 경로를 넘길 때 넥스트 홉을 자기 주소로 바꿈. 그러면 리프가 스파인을 VTEP으로 알고 터널을 엶 | NX-OS는 `set ip next-hop unchanged` 루트맵, vEOS는 `next-hop-unchanged` |
 
-iBGP와 루트 리플렉터로 오버레이를 짓는 패브릭에서는 둘 다 필요 없습니다. 루트 리플렉터는 RT와 상관없이 경로를 반사하고 넥스트 홉도 그대로 둡니다. 2편의 사이트 내부가 이 방식이었습니다. eBGP 오버레이를 고르면 이 두 줄이 그 대가입니다.
+iBGP와 루트 리플렉터로 오버레이를 짓는 패브릭에서는 둘 다 필요 없습니다. 루트 리플렉터는 RT와 상관없이 경로를 반사하고 넥스트 홉도 그대로 둡니다. [2편]({% post_url 2026-12-30-evpn-multisite-pip-vip %})의 사이트 내부가 이 방식이었습니다. eBGP 오버레이를 고르면 이 두 줄이 그 대가입니다.
 
 ### 2-5. RT: 자동 값이 왜 안 맞나
 
@@ -160,7 +160,7 @@ NX-OS에서 `route-target auto`를 쓰면 RT를 **자기 AS:VNI**로 만듭니�
 | RT | 고정 `65000:VNI` | 고정 `65000:VNI` | 2-5절 |
 | 게이트웨이 MAC | `fabric forwarding anycast-gateway-mac` | `ip virtual-router mac-address` | 호스트가 어느 리프로 옮겨도 게이트웨이 MAC이 같아야 ARP를 다시 안 함 |
 | L3 VNI | 전용 VLAN(3901) + `vrf context`에 `vni` | `vxlan vrf BLUE vni 50001` (VLAN 없음) | 대칭 IRB. 다른 서브넷으로 갈 때 L3 VNI로 싸서 보냄 |
-| BUM | `ingress-replication protocol bgp` | EVPN을 켜면 기본으로 Type-3 목록 사용 | 멀티캐스트 언더레이 없음 (3편) |
+| BUM | `ingress-replication protocol bgp` | EVPN을 켜면 기본으로 Type-3 목록 사용 | 멀티캐스트 언더레이 없음 ([3편]({% post_url 2026-12-30-bum-flood-learn-vs-evpn %})) |
 | ARP 억제 | `suppress-arp` + TCAM 영역 + 재부팅 | 기본 동작 | 6절 |
 | BGP 동작 모델 | 해당 없음 | `multi-agent` (4.29 기본은 ribd) | ribd에서는 EVPN을 제대로 받지 않음 |
 
@@ -199,10 +199,10 @@ Day-0가 끝나면 관리 IP로 API(NX-API · eAPI)를 쓸 수 있습니다. 그
 
 | 고를 것 | labkit 선택 | 다른 선택 | 왜 |
 |---|---|---|---|
-| 언더레이 | eBGP | OSPF + iBGP 루트 리플렉터 | 프로토콜 하나로 끝나고, 벤더가 섞여도 설정 모양이 비슷함. 2편의 실제 패브릭은 OSPF + iBGP였음. 둘 다 흔한 설계 |
+| 언더레이 | eBGP | OSPF + iBGP 루트 리플렉터 | 프로토콜 하나로 끝나고, 벤더가 섞여도 설정 모양이 비슷함. [2편]({% post_url 2026-12-30-evpn-multisite-pip-vip %})의 실제 패브릭은 OSPF + iBGP였음. 둘 다 흔한 설계 |
 | 오버레이 | 루프백 사이 eBGP | iBGP + 스파인 RR | 언더레이와 AS를 그대로 씀. 대신 스파인에 2-4절의 두 줄이 필요 |
 | RT | 고정 | 자동 | 리프마다 AS가 달라서 (2-5절) |
-| BUM | ingress replication | 언더레이 멀티캐스트 | PIM · RP가 필요 없음. 작은 패브릭이라 복제 부담이 작음 (3편) |
+| BUM | ingress replication | 언더레이 멀티캐스트 | PIM · RP가 필요 없음. 작은 패브릭이라 복제 부담이 작음 ([3편]({% post_url 2026-12-30-bum-flood-learn-vs-evpn %})) |
 | 설정 넣기 | Day-0 콘솔, 그 뒤 API | 전부 콘솔 / 전부 POAP | 콘솔은 IP가 없을 때만. POAP 서버를 두면 랩이 무거워짐 |
 
 자원도 판단에 들어갑니다. 실제로 재 보니 NX-OSv 9000 한 대가 부팅 뒤 쉬는 중에도 코어 1.5~1.9개, 메모리 7~7.5 GB를 씁니다. vEOS는 코어 0.6~1.1개, 메모리 2 GB입니다. 스파인 NX-OS + 리프 vEOS로 섞은 것은 벤더를 섞어 보려는 목적도 있지만, 리프를 가볍게 하려는 이유도 큽니다.
