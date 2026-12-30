@@ -9,3 +9,4 @@
 | newpod/newpod-topology.svg · newpod-first-arp.svg | 직접 그림 (`~/content/diagrams/newpod.py`) | 본인 | 본인 저작 | 2026-12-30-add-pod-to-legacy-vxlan |
 | rt/rt-matrix.svg · rt-flow.svg | 직접 그림 (`~/content/diagrams/rt.py`) | 본인 | 본인 저작 | 2026-12-30-rt-tenant-boundary |
 | asa/asa-zones.svg · asa-acl-ladder.svg | 직접 그림 (`~/content/diagrams/asa.py`) | 본인 | 본인 저작 | 2026-12-30-asa-packet-tracer |
+| dci/dci-services.svg · dci-routemap.svg | 직접 그림 (`~/content/diagrams/dci.py`) | 본인 | 본인 저작 | 2026-12-30-dci-type5-policy-l2-stretch |
