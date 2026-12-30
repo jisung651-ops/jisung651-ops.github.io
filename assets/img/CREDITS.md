@@ -12,3 +12,4 @@
 | dci/dci-services.svg · dci-routemap.svg | 직접 그림 (`~/content/diagrams/dci.py`) | 본인 | 본인 저작 | 2026-12-30-dci-type5-policy-l2-stretch |
 | mixed/mixed-fabric.svg | 직접 그림 (`~/content/diagrams/mixed.py`) | 본인 | 본인 저작 | 2026-12-30-nexus-arista-evpn |
 | ssp/ssp-ecmp.svg · ssp-why.svg | 직접 그림 (`~/content/diagrams/ssp.py`) | 본인 | 본인 저작 | 2026-12-30-super-spine-ecmp |
+| rtypes/rtypes-decode.svg · rtypes-who.svg | 직접 그림 (`~/content/diagrams/rtypes.py`) | 본인 | 본인 저작 | 2026-12-30-evpn-route-types |
