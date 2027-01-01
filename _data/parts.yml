@@ -7,3 +7,5 @@
   desc: 관리망, 관제, 정책 배포, 장애 추적과 검수
 - name: labkit
   desc: 같은 실습을 되풀이하려고 만든 랩 플랫폼
+- name: BGP
+  desc: 세션과 경로 선택부터 MP-BGP, VPNv4, EVPN까지 BGP 하나만 깊게

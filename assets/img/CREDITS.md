@@ -27,3 +27,11 @@
 | labplat/console-ready.jpg · node-job.jpg | 직접 찍은 labkit 화면 (공개 labkit 가이드 12 · 26번 그림을 jpg 로) | 본인 | 본인 저작 | 2026-12-30-esxi-lab-platform |
 | labreset/reset-flow.svg | 직접 그림 (`~/content/diagrams/labreset.py`) | 본인 | 본인 저작 | 2026-12-30-lab-reset-impact-analysis |
 | labreset/impact-high.jpg · quick-reset.jpg | 직접 찍은 labkit 화면 (공개 labkit 가이드 57 · 87번 그림을 jpg 로) | 본인 | 본인 저작 | 2026-12-30-lab-reset-impact-analysis |
+| bgp/as-path-loop.svg | 직접 그림 (`~/content/diagrams/bgp.py`) | 본인 | 본인 저작 | 2027-01-02-bgp-why |
+| bgp/blackhole.svg | 직접 그림 (`~/content/diagrams/bgp.py`) | 본인 | 본인 저작 | 2027-01-02-ibgp-rules |
+| bgp/confederation.svg | 직접 그림 (`~/content/diagrams/bgp.py`) | 본인 | 본인 저작 | 2027-01-02-bgp-rr-confederation |
+| bgp/fsm.svg | 직접 그림 (`~/content/diagrams/bgp.py`) | 본인 | 본인 저작 | 2027-01-02-bgp-session |
+| bgp/next-hop.svg | 직접 그림 (`~/content/diagrams/bgp.py`) | 본인 | 본인 저작 | 2027-01-02-ibgp-rules |
+| bgp/open-bytes.svg | 직접 그림 (`~/content/diagrams/bgp.py`) | 본인 | 본인 저작 | 2027-01-02-bgp-session |
+| bgp/ribs.svg | 직접 그림 (`~/content/diagrams/bgp.py`) | 본인 | 본인 저작 | 2027-01-02-bgp-update-rib |
+| bgp/rr-rules.svg | 직접 그림 (`~/content/diagrams/bgp.py`) | 본인 | 본인 저작 | 2027-01-02-bgp-rr-confederation |
