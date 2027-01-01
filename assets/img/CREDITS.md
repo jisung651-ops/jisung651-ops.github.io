@@ -35,3 +35,9 @@
 | bgp/open-bytes.svg | 직접 그림 (`~/content/diagrams/bgp.py`) | 본인 | 본인 저작 | 2027-01-02-bgp-session |
 | bgp/ribs.svg | 직접 그림 (`~/content/diagrams/bgp.py`) | 본인 | 본인 저작 | 2027-01-02-bgp-update-rib |
 | bgp/rr-rules.svg | 직접 그림 (`~/content/diagrams/bgp.py`) | 본인 | 본인 저작 | 2027-01-02-bgp-rr-confederation |
+| bgp/add-path.svg | 직접 그림 (`~/content/diagrams/bgp.py`) | 본인 | 본인 저작 | 2027-01-02-bgp-load-balancing |
+| bgp/best-path.svg | 직접 그림 (`~/content/diagrams/bgp.py`) | 본인 | 본인 저작 | 2027-01-02-bgp-best-path |
+| bgp/detect-time.svg | 직접 그림 (`~/content/diagrams/bgp.py`) | 본인 | 본인 저작 | 2027-01-02-bgp-convergence |
+| bgp/multipath.svg | 직접 그림 (`~/content/diagrams/bgp.py`) | 본인 | 본인 저작 | 2027-01-02-bgp-load-balancing |
+| bgp/route-leak.svg | 직접 그림 (`~/content/diagrams/bgp.py`) | 본인 | 본인 저작 | 2027-01-02-bgp-route-security |
+| bgp/te-direction.svg | 직접 그림 (`~/content/diagrams/bgp.py`) | 본인 | 본인 저작 | 2027-01-02-bgp-traffic-engineering |
