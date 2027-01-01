@@ -1,6 +1,8 @@
 ---
 date: 2026-12-30 09:20:00 +0900
-title: "Flood & Learn에서 BGP EVPN으로: BUM 처리 비교"
+order: 3
+part: 기초
+title: "03. Flood & Learn에서 BGP EVPN으로: BUM 처리 비교"
 description: "VXLAN에서 브로드캐스트 · 모르는 유니캐스트 · 멀티캐스트(BUM)를 어떻게 나르는지, 언더레이 멀티캐스트와 ingress replication을 실제 장비 출력으로 비교"
 tags: [VXLAN, EVPN, BUM, PIM, Multicast]
 ---
@@ -52,11 +54,11 @@ VNI마다 멀티캐스트 그룹을 하나씩 정합니다. 1세대 망에서는
 3. 언더레이가 그 패킷을 가입한 VTEP들에게 **복제해서** 나눠 줍니다.
 4. 받은 VTEP은 바깥 출발지 IP(보낸 VTEP)와 안쪽 출발지 MAC을 짝지어 기억합니다. 다음부터 그 MAC으로 가는 유니캐스트는 그 VTEP으로 바로 보냅니다.
 
-4번이 **Flood & Learn(F&L)** 입니다. 일단 뿌리고(flood), 돌아오는 패킷을 보고 배웁니다(learn). 제어 평면 없이 데이터 평면만으로 배우는 방식이고, RFC 7348이 처음 설명한 VXLAN이 이 방식입니다.
+4번이 **Flood & Learn(F&L)**입니다. 일단 뿌리고(flood), 돌아오는 패킷을 보고 배웁니다(learn). 제어 평면 없이 데이터 평면만으로 배우는 방식이고, RFC 7348이 처음 설명한 VXLAN이 이 방식입니다.
 
-**PIM-SM과 RP.** 언더레이에서 멀티캐스트 트리를 만드는 프로토콜이 PIM입니다. Sparse Mode(PIM-SM)에서는 가입자와 송신자가 처음에 **RP(Rendezvous Point)** 라는 약속 장소에서 만납니다. 가입자는 RP 쪽으로 Join을 보내 공유 트리(`*,G`)를 만들고, 송신자는 RP에 등록합니다.
+**PIM-SM과 RP.** 언더레이에서 멀티캐스트 트리를 만드는 프로토콜이 PIM입니다. Sparse Mode(PIM-SM)에서는 가입자와 송신자가 처음에 **RP(Rendezvous Point)**라는 약속 장소에서 만납니다. 가입자는 RP 쪽으로 Join을 보내 공유 트리(`*,G`)를 만들고, 송신자는 RP에 등록합니다.
 
-**Anycast RP.** RP가 한 대면 그 장비가 죽을 때 BUM이 멈춥니다. 그래서 스파인 두 대가 **같은 RP 주소(172.16.1.250)** 를 나눠 갖게 합니다. 라우팅상 가까운 쪽이 RP 역할을 하고, 두 RP는 서로 등록 정보를 넘겨 같은 송신자 정보를 유지합니다(RFC 4610).
+**Anycast RP.** RP가 한 대면 그 장비가 죽을 때 BUM이 멈춥니다. 그래서 스파인 두 대가 **같은 RP 주소(172.16.1.250)**를 나눠 갖게 합니다. 라우팅상 가까운 쪽이 RP 역할을 하고, 두 RP는 서로 등록 정보를 넘겨 같은 송신자 정보를 유지합니다(RFC 4610).
 
 ```
 ip pim rp-address 172.16.1.250 group-list 239.1.0.0/16
@@ -70,7 +72,7 @@ ip pim anycast-rp 172.16.1.250 172.16.1.12
 
 언더레이에 멀티캐스트를 쓰지 않습니다. 대신 **보내는 VTEP이 직접** 같은 VNI를 가진 VTEP 수만큼 복사해서 각각 유니캐스트로 보냅니다. Head-end replication이라고도 부릅니다.
 
-그러려면 "같은 VNI를 가진 VTEP 목록"이 있어야 합니다. 이 목록을 손으로 적을 수도 있지만(정적), EVPN에서는 **Type-3 경로(Inclusive Multicast Ethernet Tag, IMET)** 로 자동으로 배웁니다. 각 VTEP이 "나는 VNI 10310을 갖고 있고, BUM은 ingress replication으로 받겠다"고 광고합니다. 받는 방식은 경로에 붙는 PMSI Tunnel 속성에 적혀 있습니다.
+그러려면 "같은 VNI를 가진 VTEP 목록"이 있어야 합니다. 이 목록을 손으로 적을 수도 있지만(정적), EVPN에서는 **Type-3 경로(Inclusive Multicast Ethernet Tag, IMET)**로 자동으로 배웁니다. 각 VTEP이 "나는 VNI 10310을 갖고 있고, BUM은 ingress replication으로 받겠다"고 광고합니다. 받는 방식은 경로에 붙는 PMSI Tunnel 속성에 적혀 있습니다.
 
 EVPN은 MAC도 다르게 배웁니다. 리프가 자기 서버의 MAC · IP를 **Type-2 경로**로 미리 광고합니다. 그래서 대부분의 유니캐스트는 처음부터 어디로 보낼지 알고, unknown unicast 자체가 줄어듭니다. ARP 억제를 켜면 ARP 브로드캐스트도 리프가 대신 답해서 줄어듭니다.
 

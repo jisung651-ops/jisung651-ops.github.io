@@ -1,13 +1,15 @@
 ---
 date: 2026-12-30 10:20:00 +0900
-title: "Nexus 스파인 + Arista 리프로 EVPN 패브릭 운영하기"
+order: 8
+part: 구축
+title: "08. Nexus 스파인 + Arista 리프로 EVPN 패브릭 운영하기"
 description: "표준이 같아도 벤더가 섞이면 맞춰야 할 것이 생깁니다. 부산 패브릭(NX-OS 스파인 · BGW, Arista 리프 · Border Leaf)에서 맞춘 값, MLAG가 VTEP 하나처럼 보이는 원리, 스파인의 경로 종류별 개수로 패브릭 상태를 읽는 법, 운영하며 만난 벤더 차이"
 tags: [EVPN, VXLAN, Arista, NX-OS, MLAG, Multi-Vendor]
 ---
 
 EVPN은 표준입니다. 그래서 Cisco 스파인과 Arista 리프를 섞어도 "원칙적으로는" 붙습니다. 실제로 붙여 보면 원칙과 현실 사이에 몇 가지가 끼어 있습니다. 명령이 다른 것은 당연하고, 기본값이 다르고, 같은 개념을 다른 방식으로 구현합니다.
 
-[4편]({% post_url 2026-12-30-labkit-intent-to-fabric %})에서 실습용으로 벤더를 섞는 이야기를 했습니다. 이 글은 프로젝트의 부산 패브릭, 즉 운영을 가정하고 지은 패브릭 이야기입니다. 4편과 다르게 언더레이는 OSPF, 오버레이는 iBGP 루트 리플렉터입니다.
+실습용으로 벤더를 섞는 이야기는 [19편]({% post_url 2026-12-30-labkit-intent-to-fabric %})에 있습니다. 이 글은 프로젝트의 부산 패브릭, 즉 운영을 가정하고 지은 패브릭 이야기입니다. 19편과 다르게 언더레이는 OSPF, 오버레이는 iBGP 루트 리플렉터입니다.
 
 <div class="callout" markdown="1">
 **이 글에서 알게 되는 것**
@@ -28,7 +30,7 @@ EVPN은 표준입니다. 그래서 Cisco 스파인과 Arista 리프를 섞어도
 | 스파인 (루트 리플렉터) | NX-OS | 2 | 서울과 같은 운영 방식. 경로 반사만 하니 기능 차이가 적음 |
 | 리프 | Arista EOS | 3 (MLAG 쌍 + 1) | 서버가 붙는 곳. 이기종 요구를 가장 많이 받는 자리 |
 | Border Leaf | Arista EOS | 2 | 외부 라우터와 VRF-Lite |
-| BGW | NX-OS | 1 | Multi-Site BGW는 NX-OS 기능 ([2편]({% post_url 2026-12-30-evpn-multisite-pip-vip %})) |
+| BGW | NX-OS | 1 | Multi-Site BGW는 NX-OS 기능 ([11편]({% post_url 2026-12-30-evpn-multisite-pip-vip %})) |
 
 B-LF-3은 나중에 ZTP로 붙인 리프입니다. 설정 없는 장비를 켜고 승인하면 패브릭에 들어오는 과정은 운영 자동화 글에서 따로 다룹니다.
 
@@ -62,9 +64,9 @@ RD는 경로를 구분하는 이름표입니다. 같은 서브넷이라도 RD가
 
 이것이 스파인을 한 벤더로, 리프를 다른 벤더로 나누기 쉬운 이유입니다. 벤더 차이가 드러나는 곳은 경로를 **만들고 해석하는** 리프와 BGW입니다.
 
-4편의 eBGP 오버레이와 비교하면 이렇습니다.
+19편의 eBGP 오버레이와 비교하면 이렇습니다.
 
-| | iBGP + RR (부산) | eBGP (4편 실습) |
+| | iBGP + RR (부산) | eBGP (19편 실습) |
 |---|---|---|
 | 스파인이 RT를 모를 때 | RR이라 그대로 보관 · 반사 | `retain route-target all` 필요 |
 | 넥스트 홉 | iBGP라 바꾸지 않음 | `next-hop unchanged` 필요 |
@@ -75,7 +77,7 @@ iBGP에서는 리프 AS가 모두 65002라 NX-OS의 자동 RT(`65002:VNI`)끼리
 
 ### 2-3. MLAG 쌍이 VTEP 하나로 보이려면
 
-B-LF-1과 B-LF-2는 MLAG 쌍입니다. 서버는 두 리프에 이중으로 붙습니다. [5편]({% post_url 2026-12-30-add-pod-to-legacy-vxlan %})의 NX-OS vPC와 원리는 같은데, Arista에서는 맞춰야 할 것이 하나 더 보입니다.
+B-LF-1과 B-LF-2는 MLAG 쌍입니다. 서버는 두 리프에 이중으로 붙습니다. [6편]({% post_url 2026-12-30-add-pod-to-legacy-vxlan %})의 NX-OS vPC와 원리는 같은데, Arista에서는 맞춰야 할 것이 하나 더 보입니다.
 
 | 같아야 하는 것 | 설정 | 왜 |
 |---|---|---|
@@ -110,7 +112,7 @@ Neighbor        T    AS PfxRcd     Type-2     Type-3     Type-4     Type-5
 | Border Leaf 둘 | Type-5 2 | 외부에서 받은 기본 경로를 VRF 둘(TN-WEB, TN-DAEHAN-ELEC)에. L2 VNI가 없으니 Type-3도 0 |
 | BGW | Type-2 12 | 서울에서 넘어온 L2 연장 VNI의 호스트 경로(MAC · MAC/IP)를 다시 만들어 광고 |
 | BGW | Type-3 3 | BGW의 L2 VNI 셋(10310 · 10330 · 10350) |
-| BGW | Type-5 2 | 서울에서 허용 목록으로 넘어온 서브넷 둘(10.3.1.0/24, 10.3.21.0/24) ([8편]({% post_url 2026-12-30-dci-type5-policy-l2-stretch %})) |
+| BGW | Type-5 2 | 서울에서 허용 목록으로 넘어온 서브넷 둘(10.3.1.0/24, 10.3.21.0/24) ([12편]({% post_url 2026-12-30-dci-type5-policy-l2-stretch %})) |
 | BGW | Type-4 1 | Multi-Site BGW가 같은 사이트 BGW끼리 BUM 담당(DF)을 정할 때 쓰는 Ethernet Segment 경로 (Cisco Multi-Site 설계 백서: 같은 사이트 BGW끼리 Type-4로 DF를 맞춤) |
 
 이 표를 한 번 만들어 두면 운영이 쉬워집니다. 리프 하나의 Type-3이 7로 줄었다면 그 리프에서 VNI 하나가 빠진 것이고, Border Leaf의 Type-5가 1로 줄었다면 외부 세션 하나가 끊긴 것입니다. 장비마다 들어가 보기 전에 어느 장비의 어느 층을 볼지 정해집니다.

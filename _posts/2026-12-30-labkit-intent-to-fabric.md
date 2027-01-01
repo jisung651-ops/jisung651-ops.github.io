@@ -1,6 +1,8 @@
 ---
 date: 2026-12-30 09:30:00 +0900
-title: "의도 파일 하나로 EVPN 패브릭 짓기: 단계와 관문"
+order: 19
+part: labkit
+title: "19. 의도 파일 하나로 EVPN 패브릭 짓기: 단계와 관문"
 description: "스파인 · 리프 수와 이미지, 테넌트만 적은 파일에서 주소 · AS · 설정을 계산하고, 언더레이부터 호스트 ping까지 단계마다 확인하며 짓는 과정. NX-OS와 vEOS를 섞을 때 맞춰야 하는 것들"
 tags: [EVPN, VXLAN, 자동화, labkit, PNETLab]
 ---
@@ -144,7 +146,7 @@ EVPN 세션은 링크 주소가 아니라 **루프백 사이**에 맺습니다. 
 | 스파인이 EVPN 경로를 버림 | 스파인에는 VNI도 VRF도 없어서, 아무 RT도 import하지 않음. eBGP에서는 import하지 않는 RT의 경로를 버림 | NX-OS `retain route-target all` |
 | 넥스트 홉이 스파인으로 바뀜 | eBGP는 경로를 넘길 때 넥스트 홉을 자기 주소로 바꿈. 그러면 리프가 스파인을 VTEP으로 알고 터널을 엶 | NX-OS는 `set ip next-hop unchanged` 루트맵, vEOS는 `next-hop-unchanged` |
 
-iBGP와 루트 리플렉터로 오버레이를 짓는 패브릭에서는 둘 다 필요 없습니다. 루트 리플렉터는 RT와 상관없이 경로를 반사하고 넥스트 홉도 그대로 둡니다. [2편]({% post_url 2026-12-30-evpn-multisite-pip-vip %})의 사이트 내부가 이 방식이었습니다. eBGP 오버레이를 고르면 이 두 줄이 그 대가입니다.
+iBGP와 루트 리플렉터로 오버레이를 짓는 패브릭에서는 둘 다 필요 없습니다. 루트 리플렉터는 RT와 상관없이 경로를 반사하고 넥스트 홉도 그대로 둡니다. [11편]({% post_url 2026-12-30-evpn-multisite-pip-vip %})의 사이트 내부가 이 방식이었습니다. eBGP 오버레이를 고르면 이 두 줄이 그 대가입니다.
 
 ### 2-5. RT: 자동 값이 왜 안 맞나
 
@@ -200,7 +202,7 @@ Day-0가 끝나면 관리 IP로 API(NX-API · eAPI)를 쓸 수 있습니다. 그
 
 | 고를 것 | labkit 선택 | 다른 선택 | 왜 |
 |---|---|---|---|
-| 언더레이 | eBGP | OSPF + iBGP 루트 리플렉터 | 프로토콜 하나로 끝나고, 벤더가 섞여도 설정 모양이 비슷함. [2편]({% post_url 2026-12-30-evpn-multisite-pip-vip %})의 실제 패브릭은 OSPF + iBGP였음. 둘 다 흔한 설계 |
+| 언더레이 | eBGP | OSPF + iBGP 루트 리플렉터 | 프로토콜 하나로 끝나고, 벤더가 섞여도 설정 모양이 비슷함. [11편]({% post_url 2026-12-30-evpn-multisite-pip-vip %})의 실제 패브릭은 OSPF + iBGP였음. 둘 다 흔한 설계 |
 | 오버레이 | 루프백 사이 eBGP | iBGP + 스파인 RR | 언더레이와 AS를 그대로 씀. 대신 스파인에 2-4절의 두 줄이 필요 |
 | RT | 고정 | 자동 | 리프마다 AS가 달라서 (2-5절) |
 | BUM | ingress replication | 언더레이 멀티캐스트 | PIM · RP가 필요 없음. 작은 패브릭이라 복제 부담이 작음 ([3편]({% post_url 2026-12-30-bum-flood-learn-vs-evpn %})) |

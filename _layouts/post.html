@@ -9,19 +9,34 @@ layout: default
     <h1 class="post-title p-name" itemprop="name headline">{{ page.title | escape }}</h1>
     {%- if page.description -%}<p class="post-lede">{{ page.description | escape }}</p>{%- endif -%}
     <p class="post-meta">
+      {%- if page.part -%}<span>{{ page.part }}</span><span class="dot">·</span>{%- endif -%}
       <time class="dt-published" datetime="{{ page.date | date_to_xmlschema }}" itemprop="datePublished">{{ page.date | date: "%Y년 %-m월 %-d일" }}</time>
       {%- assign words = content | strip_html | size | divided_by: 800 | plus: 1 -%}
-      <span class="dot">·</span> 읽는 데 약 {{ words }}분
+      <span class="dot">·</span>읽는 데 약 {{ words }}분
     </p>
   </header>
 
   <div class="post-content e-content" itemprop="articleBody">
-    {{ content }}
+    {{ content | replace: "<table>", '<div class="table-wrap"><table>' | replace: "</table>", "</table></div>" }}
   </div>
 
+  {%- comment -%} 이전/다음 글은 날짜가 아니라 머리말 order 번호를 따른다 {%- endcomment -%}
+  {%- assign prev_order = page.order | minus: 1 -%}
+  {%- assign next_order = page.order | plus: 1 -%}
+  {%- assign prev_post = site.posts | where: "order", prev_order | first -%}
+  {%- assign next_post = site.posts | where: "order", next_order | first -%}
   <nav class="post-nav">
-    {%- if page.previous -%}<a class="prev" href="{{ page.previous.url | relative_url }}"><span>이전 글</span>{{ page.previous.title | escape }}</a>{%- else -%}<span></span>{%- endif -%}
-    {%- if page.next -%}<a class="next" href="{{ page.next.url | relative_url }}"><span>다음 글</span>{{ page.next.title | escape }}</a>{%- endif -%}
+    {%- if prev_post -%}<a class="prev" href="{{ prev_post.url | relative_url }}"><span>이전 글</span>{{ prev_post.title | escape }}</a>{%- else -%}<span></span>{%- endif -%}
+    {%- if next_post -%}<a class="next" href="{{ next_post.url | relative_url }}"><span>다음 글</span>{{ next_post.title | escape }}</a>{%- endif -%}
   </nav>
   <a class="u-url" href="{{ page.url | relative_url }}" hidden></a>
 </article>
+<script>
+  // 그림을 누르면 원본 크기로 연다 (휴대폰에서 글씨가 작아서)
+  document.querySelectorAll(".post-content img").forEach(function (img) {
+    if (img.closest("a")) return;
+    var a = document.createElement("a");
+    a.href = img.src; a.target = "_blank"; a.rel = "noopener"; a.className = "img-link"; a.title = "크게 보기";
+    img.parentNode.insertBefore(a, img); a.appendChild(img);
+  });
+</script>

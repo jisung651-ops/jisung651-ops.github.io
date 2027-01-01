@@ -8,17 +8,24 @@ layout: default
     <div class="hero-body">{{ content }}</div>
   </section>
 
-  <h2 class="list-heading">글</h2>
-  <ul class="post-cards">
-    {%- for post in site.posts -%}
-    <li>
-      <a class="post-card" href="{{ post.url | relative_url }}">
-        {%- if post.tags.size > 0 -%}<div class="post-tags">{% for t in post.tags limit:4 %}<span class="tag">{{ t }}</span>{% endfor %}</div>{%- endif -%}
-        <h3>{{ post.title | escape }}</h3>
-        {%- if post.description -%}<p>{{ post.description | escape }}</p>{%- endif -%}
-        <time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%Y년 %-m월 %-d일" }}</time>
-      </a>
-    </li>
-    {%- endfor -%}
-  </ul>
+  {%- assign ordered = site.posts | sort: "order" -%}
+  {%- for part in site.data.parts -%}
+  <section class="part">
+    <h2 class="part-title">{{ part.name }}</h2>
+    <p class="part-desc">{{ part.desc }}</p>
+    <ul class="post-cards">
+      {%- for post in ordered -%}
+      {%- if post.part == part.name -%}
+      <li>
+        <a class="post-card" href="{{ post.url | relative_url }}">
+          <h3>{{ post.title | escape }}</h3>
+          {%- if post.description -%}<p>{{ post.description | escape }}</p>{%- endif -%}
+          {%- if post.tags.size > 0 -%}<div class="post-tags">{% for t in post.tags limit:4 %}<span class="tag">{{ t }}</span>{% endfor %}</div>{%- endif -%}
+        </a>
+      </li>
+      {%- endif -%}
+      {%- endfor -%}
+    </ul>
+  </section>
+  {%- endfor -%}
 </div>

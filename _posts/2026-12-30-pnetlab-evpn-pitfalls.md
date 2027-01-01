@@ -1,6 +1,8 @@
 ---
 date: 2026-12-30 09:00:00 +0900
-title: "PNETLab에서 EVPN 패브릭 만들다 막힌 곳 10가지"
+order: 5
+part: 기초
+title: "05. PNETLab에서 EVPN 패브릭 만들다 막힌 곳 10가지"
 description: "Nexus 9000v, Arista vEOS를 PNETLab에 올려 VXLAN EVPN 패브릭을 만들면서 가상 환경 때문에 생긴 문제와 해결 방법"
 tags: [PNETLab, Nexus9000v, EVPN, VXLAN, MTU]
 ---
@@ -64,7 +66,7 @@ mysql -upnetlab -ppnetlab pnetlab_db -e 'select pod,username,lab_session from us
 
 BGP EVPN 세션이 Up은 되는데 몇 분마다 holdtimer 만료로 끊겼습니다.
 
-ESXi vSwitch와 포트 그룹은 MTU 9000으로 맞춰 뒀는데, **PNET VM 안의 NIC와 브리지가 1500** 이었습니다.
+ESXi vSwitch와 포트 그룹은 MTU 9000으로 맞춰 뒀는데, **PNET VM 안의 NIC와 브리지가 1500**이었습니다.
 
 **왜 이런 모양이 나오나.** 장비 인터페이스는 MTU 9000이라서, TCP는 MSS를 9000 기준(약 8960)으로 정합니다. 세션을 맺을 때 오가는 OPEN, KEEPALIVE는 수십 바이트라 1500 구간도 지나갑니다. 그래서 세션은 Established까지 갑니다.
 
@@ -170,7 +172,7 @@ clear conn all protocol udp address <프록시 주소>
 
 사이트 간 BGP, EVPN, Multi-Site가 전부 Up인데 호스트끼리 통신이 안 된 적이 있습니다. 처음엔 PNET 브리지가 VXLAN을 버린다고 의심했는데, PNET VM 안에서 브리지를 `tcpdump` 해 보니 VXLAN 패킷은 상대 BGW까지 잘 도착하고 있었습니다.
 
-진짜 원인은 9000v BGW가 PIP로 보내는데 상대는 VIP만 알고 있어서 버린 것이었습니다. 이 과정은 다음 글에서 따로 다루겠습니다.
+진짜 원인은 9000v BGW가 PIP로 보내는데 상대는 VIP만 알고 있어서 버린 것이었습니다. 이 과정은 [11편]({% post_url 2026-12-30-evpn-multisite-pip-vip %})에서 따로 다룹니다.
 
 PNET을 의심하게 되면 **먼저 해당 브리지에서 `tcpdump`** 해 보세요. 브리지에 패킷이 보이면 PNET은 할 일을 한 겁니다.
 

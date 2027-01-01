@@ -1,6 +1,8 @@
 ---
 date: 2026-12-30 09:50:00 +0900
-title: "RT로 테넌트 경계 정하기: Border Leaf에 VRF를 안 두는 이유"
+order: 9
+part: 구축
+title: "09. RT로 테넌트 경계 정하기: Border Leaf에 VRF를 안 두는 이유"
 description: "EVPN에서 테넌트가 인터넷으로 나갈지, 다른 사이트로 갈지는 필터가 아니라 VRF와 RT를 어느 장비에 두느냐로 정할 수 있습니다. 부산 패브릭 7개 테넌트의 실제 라우팅 표로 확인"
 tags: [EVPN, VRF, Route-Target, Border-Leaf, Multi-Tenancy]
 ---
@@ -24,7 +26,7 @@ tags: [EVPN, VRF, Route-Target, Border-Leaf, Multi-Tenancy]
 | 출구 | 장비 | 어디로 |
 |---|---|---|
 | 인터넷 | Border Leaf (B-BL-1 · 2) | 외부 라우터 → 방화벽(ASA) → 인터넷 |
-| 다른 사이트 | BGW (B-BGW-1) | DCI → 서울 사이트 ([2편]({% post_url 2026-12-30-evpn-multisite-pip-vip %})) |
+| 다른 사이트 | BGW (B-BGW-1) | DCI → 서울 사이트 ([11편]({% post_url 2026-12-30-evpn-multisite-pip-vip %})) |
 
 테넌트마다 쓸 수 있는 출구가 다릅니다. 쇼핑몰(TN-WEB)은 인터넷만, 사이트 연동망(TN-INTERLINK)은 서울만, 계열사 대한전자(TN-DAEHAN-ELEC)는 둘 다입니다. 결제(TN-DAEHAN-PAY)는 어디로도 나가지 않습니다.
 
@@ -115,7 +117,7 @@ VNI 번호도 이 구분에 맞췄습니다. 502xx는 부산 전용, 503xx는 �
 | 고를 것 | 고른 것 | 다른 선택 | 이유 |
 |---|---|---|---|
 | 출구 경계 | VRF 배치 | 모두 두고 필터 | 실수하면 막히는 쪽으로 틀림 (2-4절) |
-| RT 값 | `65000:L3VNI` 고정 | 자동 (`AS:VNI`) | Nexus와 Arista가 섞인 패브릭이라 같은 규칙을 손으로 맞춤 ([4편]({% post_url 2026-12-30-labkit-intent-to-fabric %}) 2-5절과 같은 이유) |
+| RT 값 | `65000:L3VNI` 고정 | 자동 (`AS:VNI`) | Nexus와 Arista가 섞인 패브릭이라 같은 규칙을 손으로 맞춤 ([19편]({% post_url 2026-12-30-labkit-intent-to-fabric %}) 2-5절과 같은 이유) |
 | VNI 번호 | 502xx 부산 · 503xx 사이트 사이 | 순서대로 | 번호가 곧 배치 규칙 |
 | 외부 연결 | VRF-Lite (테넌트마다 서브인터페이스 + eBGP) | 외부 라우터까지 EVPN · MPLS | 외부 라우터는 테넌트 수가 적고 단순해야 함. 서브인터페이스 하나가 곧 테넌트 하나 |
 | 공유 서비스 | 없음 (경계마다 VRF) | VRF 사이 경로 누출(leaking) | 누출은 편하지만 경계가 흐려짐. 정말 필요할 때만 방화벽을 거쳐서 |
@@ -264,7 +266,7 @@ Border Leaf까지가 패브릭의 일이고, 그 뒤는 외부 라우터와 방�
 
 | 증상 | 원인 | 확인 · 고침 |
 |---|---|---|
-| 같은 테넌트인데 다른 리프의 대역이 안 보임 | 한쪽 RT 오타 (`65000:50201` vs `65000:52001`) | 양쪽 `show bgp evpn route-type ip-prefix` 에서 경로의 RT와 VRF의 import를 나란히 비교 |
+| 같은 테넌트인데 다른 리프의 대역이 안 보임 | 한쪽 RT 오타 (`65000:50201` vs `65000:52001`) | 양쪽 `show bgp evpn route-type ip-prefix`에서 경로의 RT와 VRF의 import를 나란히 비교 |
 | RD를 같게 맞췄는데 안 됨 | RD는 이름표일 뿐 import를 정하지 않음 | RT를 봄 |
 | 출구 장비에 VRF를 만들었는데 경로가 하나도 없음 | EOS에서 그 VRF에 주소 있는 인터페이스가 없고 BGP `router-id`도 안 정해서 VRF BGP가 꺼짐 | `show ip bgp summary vrf all`. VRF 안에 `router-id`를 적음 |
 | 인터넷이 안 되는 테넌트를 "방화벽 문제"로 오래 봄 | Border Leaf에 VRF가 없어 처음부터 출구가 없음 | 방화벽보다 먼저 리프의 기본 경로 유무 확인 |

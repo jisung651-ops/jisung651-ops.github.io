@@ -2,6 +2,7 @@
 
 | 파일 | 출처 (원본 링크) | 작가 | 라이선스 | 쓰는 글 |
 |---|---|---|---|---|
+| favicon.svg | 직접 그림 | 본인 | 본인 저작 | 탭 아이콘 |
 | ms/ms-topology.svg · ms-reencap.svg · ms-pip-mismatch.svg | 직접 그림 (`~/content/diagrams/ms_pip.py`) | 본인 | 본인 저작 | 2026-12-30-evpn-multisite-pip-vip |
 | bum/bum-replication.svg · bum-matrix.svg | 직접 그림 (`~/content/diagrams/bum.py`) | 본인 | 본인 저작 | 2026-12-30-bum-flood-learn-vs-evpn |
 | labkit/labkit-pipeline.svg · labkit-as-rt.svg | 직접 그림 (`~/content/diagrams/labkit.py`) | 본인 | 본인 저작 | 2026-12-30-labkit-intent-to-fabric |

@@ -1,6 +1,8 @@
 ---
 date: 2026-12-30 10:00:00 +0900
-title: "ASA packet-tracer로 방화벽 정책 시험하기"
+order: 10
+part: 구축
+title: "10. ASA packet-tracer로 방화벽 정책 시험하기"
 description: "실제 트래픽 없이 방화벽 정책을 시험하는 packet-tracer. 보안 등급, NAT, ACL 순서가 결과를 어떻게 바꾸는지, 허용만이 아니라 차단까지 시험해야 하는 이유를 실제 출력으로 정리"
 tags: [ASA, Firewall, NAT, ACL, packet-tracer]
 ---
@@ -252,7 +254,7 @@ NAT 쪽도 같이 봅니다.
 | ACL이 허용하는데 막힘 (`Implicit Rule`) | 같은 등급 영역 사이 | 의도한 것이면 그대로, 아니면 등급 조정이나 `same-security-traffic` |
 | DB가 인터넷으로 나감 | 대역 허용 줄이 DB 차단 줄보다 위 | 좁은 대상부터. 적중 수로 확인 |
 | packet-tracer는 allow인데 통신이 안 됨 | 방화벽 밖의 문제(서버, 돌아오는 경로, 외부 라우터) | packet-tracer는 방화벽 안만 봄. 다음은 캡처나 경로 확인 |
-| 시험이 잘 되다가 갑자기 새 연결이 안 됨 | 라이선스 없는 ASAv는 연결 수 · 처리량 제한이 있음 | `show conn count`. 실습에서 겪은 일은 [1편]({% post_url 2026-12-30-pnetlab-evpn-pitfalls %}) |
+| 시험이 잘 되다가 갑자기 새 연결이 안 됨 | 라이선스 없는 ASAv는 연결 수 · 처리량 제한이 있음 | `show conn count`. 실습에서 겪은 일은 [5편]({% post_url 2026-12-30-pnetlab-evpn-pitfalls %}) |
 
 둘째 줄이 가장 많이 속는 경우입니다. 정책을 바꾸기 전에 같은 명령으로 한 번 시험했다면, 그 시험이 남긴 연결은 없더라도 실제 트래픽이 만든 연결이 남아 있을 수 있습니다. 시험할 때마다 출발 포트를 바꾸는 습관을 들이면 편합니다.
 
