@@ -41,3 +41,8 @@
 | bgp/multipath.svg | 직접 그림 (`~/content/diagrams/bgp.py`) | 본인 | 본인 저작 | 2027-01-02-bgp-load-balancing |
 | bgp/route-leak.svg | 직접 그림 (`~/content/diagrams/bgp.py`) | 본인 | 본인 저작 | 2027-01-02-bgp-route-security |
 | bgp/te-direction.svg | 직접 그림 (`~/content/diagrams/bgp.py`) | 본인 | 본인 저작 | 2027-01-02-bgp-traffic-engineering |
+| bgp/dc-asn.svg | 직접 그림 (`~/content/diagrams/bgp.py`) | 본인 | 본인 저작 | 2027-01-02-bgp-dc-underlay |
+| bgp/evpn-nlri.svg | 직접 그림 (`~/content/diagrams/bgp.py`) | 본인 | 본인 저작 | 2027-01-02-bgp-to-evpn |
+| bgp/mp-bgp.svg | 직접 그림 (`~/content/diagrams/bgp.py`) | 본인 | 본인 저작 | 2027-01-02-mp-bgp |
+| bgp/trouble.svg | 직접 그림 (`~/content/diagrams/bgp.py`) | 본인 | 본인 저작 | 2027-01-02-bgp-troubleshooting |
+| bgp/vpnv4.svg | 직접 그림 (`~/content/diagrams/bgp.py`) | 본인 | 본인 저작 | 2027-01-02-vrf-vpnv4 |

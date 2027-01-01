@@ -154,7 +154,7 @@ AS_PATH가 `65101 65200`과 `65102 65200`이면 길이는 같아도 내용이 �
 | NX-OS | `bestpath as-path multipath-relax` |
 | EOS | 기본으로 길이만 봄. `bgp bestpath as-path multipath-relax` |
 
-데이터센터에서 eBGP를 언더레이로 쓰면 거의 필수입니다. 33편에서 다시 나옵니다.
+데이터센터에서 eBGP를 언더레이로 쓰면 거의 필수입니다. [33편]({% post_url 2027-01-02-bgp-dc-underlay %})에서 다시 나옵니다.
 
 ### 3-2. 회선 속도가 다르다: 비등가 분산
 
@@ -210,7 +210,15 @@ Add-Path 없이 푸는 방법도 있습니다.
 | 출구 주소를 하나로 | 두 출구가 같은 루프백(anycast)을 다음 홉으로 | EVPN의 VTEP, 보더 게이트웨이 VIP |
 | RD를 장비마다 다르게 | 같은 프리픽스도 다른 경로로 취급 | L3VPN, EVPN |
 
-셋째는 VPN에서 가장 흔히 쓰는 방법입니다. RD가 다르면 RR 입장에서 서로 다른 목적지라 둘 다 넘깁니다.
+셋째는 VPN에서 가장 흔히 쓰는 방법입니다. RD가 다르면 RR 입장에서 서로 다른 목적지라 둘 다 넘깁니다. 부산 리프가 기본 경로를 경계 리프 두 대로 나누는 출력이 그 결과입니다.
+
+```text
+VRF: TN-WEB
+ B I      0.0.0.0/0 [200/0] via VTEP 172.17.2.52 VNI 50201 router-mac 50:f3:c3:c5:a9:88 local-interface Vxlan1
+                            via VTEP 172.17.2.51 VNI 50201 router-mac 50:ae:c6:c3:c5:e1 local-interface Vxlan1
+```
+
+2-3과 달리 VTEP 주소가 서로 다릅니다. 진짜 출구 두 개로 나뉜 것입니다. 과정은 [34편]({% post_url 2027-01-02-bgp-to-evpn %})에서 봅니다.
 
 ### 3-4. 들어오는 트래픽
 
