@@ -2,17 +2,17 @@
 date: 2027-01-02 00:29:00 +0900
 order: 29
 part: BGP
-title: "29. BGP 경로 보안: 필터, 최대 개수, RPKI, 경로 유출"
-description: "BGP는 이웃의 말을 그대로 믿습니다. 하이재킹과 경로 유출이 생기는 이유, 실제 외부 연동 장비에 넣은 필터 세 겹, RPKI가 막는 것과 못 막는 것을 정리합니다."
-tags: [BGP, 보안, RPKI, prefix-list, 경로 유출]
+title: "29. BGP 경로 보안: 필터, 최대 개수, RPKI, Route Leak"
+description: "BGP는 피어의 말을 그대로 믿습니다. 하이재킹과 Route Leak이 생기는 이유, 실제 외부 연동 장비에 넣은 필터 세 겹, RPKI가 막는 것과 못 막는 것을 정리합니다."
+tags: [BGP, 보안, RPKI, prefix-list, Route Leak]
 ---
 
-BGP에는 "그 대역이 정말 네 것이냐"고 묻는 절차가 없습니다. 이웃이 광고하면 믿습니다. 내가 실수로 남의 대역을 광고해도 마찬가지입니다. 그래서 BGP 보안의 시작은 암호가 아니라 **필터**입니다.
+BGP에는 "그 대역이 정말 네 것이냐"고 묻는 절차가 없습니다. 피어가 광고하면 믿습니다. 내가 실수로 남의 대역을 광고해도 마찬가지입니다. 그래서 BGP 보안의 시작은 암호가 아니라 **필터**입니다.
 
 <div class="callout" markdown="1">
 **이 글에서 알게 되는 것**
 
-- 하이재킹과 경로 유출은 어떻게 다른가
+- 하이재킹과 Route Leak(경로 유출)은 어떻게 다른가
 - 연동 구간에 꼭 넣을 필터와 실제 설정
 - `maximum-prefix`를 넘으면 무슨 일이 생기나
 - RPKI가 막아 주는 것과 못 막는 것
@@ -23,13 +23,13 @@ BGP에는 "그 대역이 정말 네 것이냐"고 묻는 절차가 없습니다.
 | 사고 | 내용 | 주된 원인 |
 |---|---|---|
 | 하이재킹 | 남의 대역을 내 것처럼 광고. 더 긴 프리픽스면 거의 이김 | 공격 또는 오타 |
-| 경로 유출 | 진짜 경로를 전하면 안 되는 곳에 전함 | 필터 없음 |
+| Route Leak | 진짜 경로를 전하면 안 되는 곳에 전함 | 필터 없음 |
 | 경로 폭증 | 갑자기 수십만 개가 들어와 메모리가 참 | 상대의 실수 |
 | 세션 공격 | TCP 연결 끊기, 가짜 패킷 | 공격 |
 
 가장 흔한 것은 공격이 아니라 실수입니다.
 
-![경로 유출](/assets/img/bgp/route-leak.svg)
+![Route Leak](/assets/img/bgp/route-leak.svg)
 
 회선이 두 개인 고객이 한 통신사에서 배운 경로를 다른 통신사에 그대로 넘기는 그림입니다. 고객 회선이 통신사 사이의 길이 되어 꽉 차고, 그 길을 쓰던 모두가 느려집니다. 경로 자체는 진짜라 원본 검사로는 못 잡습니다.
 
@@ -37,7 +37,7 @@ BGP에는 "그 대역이 정말 네 것이냐"고 묻는 절차가 없습니다.
 
 ### 2-1. 첫째: prefix-list
 
-부산 외부망은 방화벽 — 라우터 — 경계 리프로 이어집니다. 라우터(AS 65012)에는 이렇게 넣었습니다.
+부산 외부망은 방화벽 — 라우터 — Border Leaf로 이어집니다. 라우터(AS 65012)에는 이렇게 넣었습니다.
 
 ```text
 ip prefix-list PL-DEFAULT seq 10 permit 0.0.0.0/0
@@ -55,7 +55,7 @@ router bgp 65012
   neighbor 192.168.20.1 maximum-prefix 10
 ```
 
-| 이웃 | 받는 것 | 주는 것 |
+| 피어 | 받는 것 | 주는 것 |
 |---|---|---|
 | 데이터센터 (65002) | 웹 서버 대역 하나 | 기본 경로 하나 |
 | 방화벽 (65013) | 기본 경로 하나 | 웹 서버 대역 하나 |
@@ -70,7 +70,7 @@ Neighbor        V           AS MsgRcvd MsgSent   TblVer  InQ OutQ Up/Down  State
 192.168.30.1    4        65013   88080   88112       81    0    0 5d05h           1
 ```
 
-네 이웃 모두 PfxRcd가 1입니다. 이 숫자를 미리 알고 있으면 장애 때 `2`나 `0`만 봐도 이상을 압니다.
+네 피어 모두 PfxRcd가 1입니다. 이 숫자를 미리 알고 있으면 장애 때 `2`나 `0`만 봐도 이상을 압니다.
 
 prefix-list 문법은 `ge`와 `le`만 알면 됩니다.
 
@@ -86,7 +86,7 @@ prefix-list 문법은 `ge`와 `le`만 알면 됩니다.
 
 ### 2-2. 둘째: 상대도 같은 필터
 
-경계 리프(Arista)에도 짝이 되는 필터를 넣었습니다.
+Border Leaf(Arista)에도 짝이 되는 필터를 넣었습니다.
 
 ```text
 ip prefix-list PL-DEFAULT-ONLY seq 10 permit 0.0.0.0/0
@@ -139,7 +139,7 @@ route-map RM-UL-FROM-A1 permit 10
 <div class="callout" markdown="1">
 **정책이 없으면 아무것도 안 하는 것이 표준**
 
-RFC 8212는 eBGP 이웃에 정책이 없으면 받지도 보내지도 말라고 정합니다. 필터를 깜빡한 사고를 막으려는 것입니다. IOS-XR은 처음부터 이렇게 움직입니다. IOS와 NX-OS는 정책이 없으면 모두 주고받으므로 사람이 챙겨야 합니다.
+RFC 8212는 eBGP 피어에 정책이 없으면 받지도 보내지도 말라고 정합니다. 필터를 깜빡한 사고를 막으려는 것입니다. IOS-XR은 처음부터 이렇게 움직입니다. IOS와 NX-OS는 정책이 없으면 모두 주고받으므로 사람이 챙겨야 합니다.
 </div>
 
 ## 3. RPKI: 원본 확인
@@ -171,10 +171,10 @@ router bgp 65001
 |---|---|
 | 오타로 남의 대역을 광고 | 막음 |
 | 남의 대역을 더 길게 쪼개 광고 | ROA의 최대 길이를 좁게 잡았다면 막음 |
-| 경로 유출 | **못 막음.** 처음 만든 AS는 진짜 |
+| Route Leak | **못 막음.** 처음 만든 AS는 진짜 |
 | AS_PATH 끝에 진짜 ASN을 붙여 위조 | **못 막음** |
 
-그래서 RPKI는 필터를 대신하지 않습니다. 경로 유출 쪽은 BGP Role(RFC 9234)이 맡습니다. 세션을 맺을 때 "나는 고객, 너는 통신사"라고 관계를 정하고, 관계에 어긋난 전달을 속성으로 잡아냅니다.
+그래서 RPKI는 필터를 대신하지 않습니다. Route Leak 쪽은 BGP Role(RFC 9234)이 맡습니다. 세션을 맺을 때 "나는 고객, 너는 통신사"라고 관계를 정하고, 관계에 어긋난 전달을 속성으로 잡아냅니다.
 
 ROA를 만들 때 최대 길이를 넉넉히 주는 실수가 잦습니다. /23을 쓰면서 최대 /24로 적으면, 안 쓰는 /24를 남이 내 ASN을 붙여 광고해도 Valid가 됩니다. 실제로 광고하는 길이만 적습니다.
 
@@ -191,12 +191,14 @@ ROA를 만들 때 최대 길이를 넉넉히 주는 실수가 잦습니다. /23�
 
 ## 5. 점검표
 
+> `< >` 안은 내 환경에 맞는 값으로 바꿔 넣습니다. 예: `<피어 IP>` → `10.0.0.2` (상대 라우터의 BGP 주소)
+
 | 항목 | 확인 |
 |---|---|
-| 모든 eBGP 이웃에 in과 out 정책이 있나 | `show run \| section router bgp` |
-| 내보내는 것이 내 대역뿐인가 | `show ip bgp neighbors X advertised-routes` |
+| 모든 eBGP 피어에 in과 out 정책이 있나 | `show run \| section router bgp` |
+| 내보내는 것이 내 대역뿐인가 | `show ip bgp neighbors <피어 IP> advertised-routes` |
 | 받은 개수가 예상과 같나 | `show ip bgp summary`의 PfxRcd |
-| 최대 개수가 걸려 있나 | `show ip bgp neighbors X`의 Maximum prefixes |
+| 최대 개수가 걸려 있나 | `show ip bgp neighbors <피어 IP>`의 Maximum prefixes |
 | 세션 인증과 TTL 보호가 있나 | 설정 |
 | 내 대역의 ROA가 있고 길이가 맞나 | RPKI 조회 사이트 |
 
@@ -225,5 +227,5 @@ ROA를 만들 때 최대 길이를 넉넉히 주는 실수가 잦습니다. /23�
 - [RFC 7454 — BGP 운영과 보안](https://www.rfc-editor.org/rfc/rfc7454)
 - [RFC 8212 — 정책 없는 eBGP의 기본 동작](https://www.rfc-editor.org/rfc/rfc8212)
 - [RFC 6811 — BGP Prefix Origin Validation](https://www.rfc-editor.org/rfc/rfc6811)
-- [RFC 7908 — 경로 유출의 정의와 분류](https://www.rfc-editor.org/rfc/rfc7908) · [RFC 9234 — BGP Role](https://www.rfc-editor.org/rfc/rfc9234)
+- [RFC 7908 — Route Leak의 정의와 분류](https://www.rfc-editor.org/rfc/rfc7908) · [RFC 9234 — BGP Role](https://www.rfc-editor.org/rfc/rfc9234)
 - [RFC 7999 — BLACKHOLE](https://www.rfc-editor.org/rfc/rfc7999) · [RFC 8955 — Flowspec](https://www.rfc-editor.org/rfc/rfc8955)

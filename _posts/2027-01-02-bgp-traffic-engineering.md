@@ -35,7 +35,7 @@ tags: [BGP, LOCAL_PREF, prepend, community, 이중 회선]
 
 ### 2-1. Weight: 라우터 한 대
 
-특정 목적지만 바꿀 때는 route-map을, 이웃에게서 온 전부를 바꿀 때는 한 줄을 씁니다.
+특정 목적지만 바꿀 때는 route-map을, 피어에게서 온 전부를 바꿀 때는 한 줄을 씁니다.
 
 ```text
 ! 목적지를 골라서
@@ -47,7 +47,7 @@ route-map WEIGHT permit 20
 router bgp 1
  neighbor 10.1.14.4 route-map WEIGHT in
 
-! 이웃 전체
+! 피어 전체
 router bgp 234
  neighbor 4.4.4.4 weight 100
 ```
@@ -158,14 +158,14 @@ router bgp 65001
 
 통신사가 서로 다르면 비교하지 않으니 소용이 없습니다. 같은 통신사라도 받은 MED를 무시하거나 0으로 바꾸는 곳이 있으니 먼저 물어봅니다.
 
-### 3-3. Community: 꼬리표로 부탁하기
+### 3-3. Community: 태그로 부탁하기
 
-Community는 경로에 붙이는 32비트 꼬리표입니다. 값 자체는 아무 일도 하지 않습니다. 받는 쪽이 "이 꼬리표면 이렇게 하겠다"고 정해 둔 약속대로 움직입니다.
+Community는 경로에 꼬리표처럼 붙이는 32비트 태그입니다. 값 자체는 아무 일도 하지 않습니다. 받는 쪽이 "이 태그면 이렇게 하겠다"고 정해 둔 약속대로 움직입니다.
 
 | 종류 | 크기 | 형식 | 쓰는 곳 |
 |---|---|---|---|
 | Standard | 4바이트 | `65001:100` | 통신사 정책 부탁, 내부 분류 |
-| Extended | 8바이트 | `종류:값:값` | VPN과 EVPN의 RT, 비등가 부하분산 |
+| Extended | 8바이트 | `종류:값:값` | VPN과 EVPN의 RT, UCMP |
 | Large | 12바이트 | `4바이트 AS:값:값` | 4바이트 ASN을 쓰는 곳 |
 
 어느 장비나 같은 뜻으로 아는 값도 있습니다.
@@ -189,11 +189,11 @@ router bgp 65001
  neighbor 198.51.100.1 route-map TO-ISP2 out
 ```
 
-IOS는 **`send-community`를 안 넣으면 꼬리표를 떼고 보냅니다.** 설정했는데 상대가 못 봤다고 하면 가장 먼저 볼 곳입니다. EVPN에서도 같은 이유로 `send-community extended`가 빠지면 RT가 사라져 경로가 VRF에 안 들어갑니다.
+IOS는 **`send-community`를 안 넣으면 태그를 떼고 보냅니다.** 설정했는데 상대가 못 봤다고 하면 가장 먼저 볼 곳입니다. EVPN에서도 같은 이유로 `send-community extended`가 빠지면 RT가 사라져 경로가 VRF에 안 들어갑니다.
 
 ### 3-4. 더 긴 프리픽스
 
-라우팅 테이블은 가장 긴 프리픽스를 먼저 봅니다. BGP의 경로 비교보다 앞서는 규칙이라 상대가 무시할 수 없습니다.
+라우팅 테이블은 가장 긴 프리픽스를 먼저 봅니다. BGP의 경로 비교보다 앞서는 규칙이라, 상대가 이 프리픽스를 받아 주기만 하면 LOCAL_PREF보다도 먼저 적용됩니다. 물론 상대가 필터로 안 받을 수는 있습니다(IPv4에서는 보통 /24보다 긴 것을 거릅니다).
 
 | 회선 | 광고 |
 |---|---|
@@ -204,7 +204,7 @@ IOS는 **`send-community`를 안 넣으면 꼬리표를 떼고 보냅니다.** �
 
 ## 4. 남의 통로가 되지 않기
 
-회선이 두 개면 꼭 막아야 할 일이 있습니다. ISP 1에서 받은 경로를 ISP 2에 그대로 광고하면, 두 통신사가 우리 회선을 지나 서로 통신하게 됩니다. BGP는 기본적으로 최적 경로를 이웃에게 넘기므로 **아무것도 안 하면 이렇게 됩니다.**
+회선이 두 개면 꼭 막아야 할 일이 있습니다. ISP 1에서 받은 경로를 ISP 2에 그대로 광고하면, 두 통신사가 우리 회선을 지나 서로 통신하게 됩니다. BGP는 기본적으로 최적 경로를 피어에게 넘기므로 **아무것도 안 하면 이렇게 됩니다.**
 
 내가 만든 경로만 내보내면 됩니다. AS_PATH가 비어 있는 것이 내 경로입니다.
 
@@ -241,9 +241,11 @@ router bgp 65001
 
 ## 6. 적용하고 확인하기
 
+> `< >` 안은 내 환경에 맞는 값으로 바꿔 넣습니다. 예: `<피어 IP>` → `10.0.0.2` (상대 라우터의 BGP 주소)
+
 1. 바꾸기 전 `show ip bgp`와 `traceroute`를 저장한다.
-2. 정책을 넣고 `clear ip bgp <이웃> soft in` 또는 `soft out`을 친다.
-3. `show ip bgp neighbors <이웃> advertised-routes`로 실제로 나간 것을 본다.
+2. 정책을 넣고 `clear ip bgp <피어 IP> soft in` 또는 `soft out`을 친다.
+3. `show ip bgp neighbors <피어 IP> advertised-routes`로 실제로 나간 것을 본다.
 4. 들어오는 길은 내 장비에서 안 보인다. 외부의 looking glass나 상대에게 확인한다.
 5. 주 회선을 실제로 끊어 예비로 넘어가는지 본다. 되돌아오는 것까지 본다.
 
@@ -258,13 +260,13 @@ router bgp 65001
 <details markdown="1">
 <summary>2. 통신사가 서로 다른 두 회선에 MED 10과 100을 줬습니다. 효과가 있나요?</summary>
 
-거의 없습니다. 두 통신사는 각자 자기 경로 하나만 받고, 제3의 AS는 서로 다른 이웃 AS의 MED를 비교하지 않습니다. MED가 다음 AS로 넘어가지도 않습니다.
+거의 없습니다. 두 통신사는 각자 자기 경로 하나만 받고, 제3의 AS는 서로 다른 피어 AS의 MED를 비교하지 않습니다. MED가 다음 AS로 넘어가지도 않습니다.
 </details>
 
 <details markdown="1">
 <summary>3. community를 붙였는데 상대 표에 안 보입니다. 가장 먼저 볼 곳은?</summary>
 
-`neighbor X send-community`입니다. IOS 기본값은 보내지 않음입니다.
+`neighbor <피어 IP> send-community`입니다. IOS 기본값은 보내지 않음입니다.
 </details>
 
 <details markdown="1">

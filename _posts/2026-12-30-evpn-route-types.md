@@ -7,7 +7,7 @@ description: "EVPN 경로 다섯 종류가 각각 무엇을 알리는지, 패브
 tags: [EVPN, BGP, Route Type, VXLAN, NX-OS, Arista]
 ---
 
-`show bgp l2vpn evpn`을 처음 치면 `[2]:[0]:[0]:[48]:[0050.7966.680b]:[32]:[10.3.1.12]/272` 같은 줄이 수십 개 쏟아집니다. 겁먹을 필요는 없습니다. **맨 앞 숫자가 종류이고, 종류마다 칸 구성이 정해져 있습니다.** 종류는 다섯 개뿐입니다.
+`show bgp l2vpn evpn`을 처음 치면 `[2]:[0]:[0]:[48]:[0050.7966.680b]:[32]:[10.3.1.12]/272` 같은 줄이 수십 개 쏟아집니다. 겁먹을 필요는 없습니다. **맨 앞 숫자가 종류이고, 종류마다 칸 구성이 정해져 있습니다.** 이 글에서 볼 종류는 다섯 개입니다.
 
 이 글은 부산 패브릭이 실제로 주고받은 경로를 종류별로 하나씩 읽습니다. 다른 글에서 "Type-3이 8개", "Type-5로 기본 경로"처럼 지나가며 쓴 말들의 바탕입니다.
 
@@ -30,7 +30,7 @@ VXLAN만 있으면 VTEP은 데이터를 보고 배웁니다(Flood & Learn, [3편
 | 이 서브넷(프리픽스)은 나를 거쳐 간다 | 10.3.1.0/24, 기본 경로 | Type-5 |
 | 이 이중 연결(Ethernet Segment)에 나도 붙어 있다 | 서버 하나가 리프 둘에 붙음 | Type-4, Type-1 |
 
-모양이 다른 정보를 한 형식에 다 넣을 수 없으니 종류를 나눴습니다. BGP 입장에서는 모두 `L2VPN EVPN` 주소 계열의 경로이고, 종류는 NLRI 맨 앞 1바이트로 구분합니다(RFC 7432 7절).
+모양이 다른 정보를 한 형식에 다 넣을 수 없으니 종류를 나눴습니다. BGP 입장에서는 모두 `L2VPN EVPN` address-family(주소 체계)의 경로이고, 종류는 NLRI 맨 앞 1바이트로 구분합니다(RFC 7432 7절). 표준에는 6번부터 11번까지도 있습니다. 6~8번은 테넌트 멀티캐스트를 필요한 곳에만 보내려고(RFC 9251), 9~11번은 BUM 터널을 구간별로 나누려고(RFC 9572) 나중에 더한 것입니다. 이 패브릭에서는 쓰지 않아 1~5번만 봅니다.
 
 ## 2. 동작 원리
 
@@ -69,7 +69,7 @@ Arista는 같은 경로를 낱말로 보여 줍니다.
 
 ![누가 어떤 경로를 만드나](/assets/img/rtypes/rtypes-who.svg)
 
-스파인(B-SP-1)의 요약 표가 이 그림을 숫자로 보여 줍니다. 스파인은 루트 리플렉터라 자기가 만든 경로는 없고, 이웃마다 받은 경로를 종류별로 셉니다.
+스파인(B-SP-1)의 요약 표가 이 그림을 숫자로 보여 줍니다. 스파인은 루트 리플렉터라 자기가 만든 경로는 없고, 피어마다 받은 경로를 종류별로 셉니다.
 
 ```text
 Neighbor        T    AS PfxRcd     Type-2     Type-3     Type-4     Type-5
@@ -81,7 +81,7 @@ Neighbor        T    AS PfxRcd     Type-2     Type-3     Type-4     Type-5
 172.16.2.61     I 65002 18         12         3          1          2
 ```
 
-| 이웃 | 장비 | 읽는 법 |
+| 피어 | 장비 | 읽는 법 |
 |---|---|---|
 | .41 .42 .43 | 리프 | L2 VNI 8개 → Type-3 8개. 서브넷 8개 → Type-5 8개. 서버 MAC은 아직 배운 게 없어 Type-2 0 |
 | .51 .52 | Border Leaf | L2 VNI 없음 → Type-3 0. 외부에서 받은 기본 경로를 VRF 두 개에 → Type-5 2개 |
@@ -110,7 +110,7 @@ Route Distinguisher: 2:10310
 | MAC만 | L2 전달. 받은 VTEP의 MAC 표에 들어감 |
 | MAC + IP | ARP 억제(받은 VTEP이 ARP에 대신 답함), 대칭 IRB의 호스트 경로(/32) |
 
-다음 홉 172.17.2.200은 B-BGW-1의 Anycast VIP이고, Path `65001`은 서울에서 왔다는 표시입니다. 서울에서 이 경로는 원래 `RD 1:10310`, 다음 홉 172.17.1.200이었습니다. BGW가 **RD와 다음 홉을 자기 것으로 바꿔 다시 만들어** 사이트 안에 넣은 것입니다([11편]({% post_url 2026-12-30-evpn-multisite-pip-vip %})).
+next-hop(다음 홉) 172.17.2.200은 B-BGW-1의 Anycast VIP이고, Path `65001`은 서울에서 왔다는 표시입니다. 서울에서 이 경로는 원래 `RD 1:10310`, next-hop 172.17.1.200이었습니다. BGW가 **RD와 next-hop을 자기 것으로 바꿔 다시 만들어** 사이트 안에 넣은 것입니다([11편]({% post_url 2026-12-30-evpn-multisite-pip-vip %})).
 
 Arista 리프에서 같은 경로를 보면 루트 리플렉터 흔적이 보입니다.
 
@@ -147,7 +147,7 @@ VTEP               Tunnel Type(s)
 172.17.2.200       unicast
 ```
 
-`flood`가 붙은 VTEP은 Type-3을 보낸 곳(다른 리프, BGW)입니다. Border Leaf(.51 .52)와 BGW VIP(.200)는 Type-3이 없어 `unicast`만, 즉 Type-2 · 5의 다음 홉으로만 쓰입니다.
+`flood`가 붙은 VTEP은 Type-3을 보낸 곳(다른 리프, BGW)입니다. Border Leaf(.51 .52)와 BGW VIP(.200)는 Type-3이 없어 `unicast`만, 즉 Type-2 · 5의 next-hop으로만 쓰입니다.
 
 <details markdown="1">
 <summary>RD 172.16.2.61:33077은 어디서 나온 숫자인가요?</summary>
@@ -207,7 +207,7 @@ Arista B-LF-1의 표에는 B-LF-2가 만든 Type-3 · 5가 들어와 있지만 �
                                  172.17.2.101          -       100     0       i Or-ID: 172.16.2.42 C-LST: 172.16.2.21
 ```
 
-다음 홉 172.17.2.101이 자기 VTEP 주소이기도 하기 때문입니다. 자기한테 가라는 경로는 쓸 일이 없습니다. 같은 VNI를 자기도 이미 172.17.2.101로 광고하고 있으니(RD 172.16.2.41:210) 잃는 것도 없습니다.
+next-hop 172.17.2.101이 자기 VTEP 주소이기도 하기 때문입니다. 자기한테 가라는 경로는 쓸 일이 없습니다. 같은 VNI를 자기도 이미 172.17.2.101로 광고하고 있으니(RD 172.16.2.41:210) 잃는 것도 없습니다.
 </details>
 
 ## 3. 표준과 용어
@@ -220,7 +220,7 @@ Arista B-LF-1의 표에는 B-LF-2가 만든 Type-3 · 5가 들어와 있지만 �
 | 4 | Ethernet Segment | RFC 7432 7.4 | ESI, 주소 길이, 만든 장비 주소 |
 | 5 | IP Prefix | RFC 9136 3 | ESI · Eth Tag, 프리픽스 길이, 프리픽스 |
 
-RFC는 MPLS 기준으로 쓰였고, VXLAN에서 칸을 어떻게 채우는지(레이블 자리에 VNI 등)는 RFC 8365이 정합니다. Type-2의 IP가 대칭 IRB에서 어떻게 쓰이는지는 RFC 9135입니다.
+RFC는 MPLS 기준으로 쓰였고, VXLAN에서 칸을 어떻게 채우는지(라벨 자리에 VNI 등)는 RFC 8365이 정합니다. Type-2의 IP가 대칭 IRB에서 어떻게 쓰이는지는 RFC 9135입니다.
 
 ## 4. 설계 판단: ES 멀티호밍 대 MLAG · vPC
 
@@ -240,7 +240,7 @@ RFC는 MPLS 기준으로 쓰였고, VXLAN에서 칸을 어떻게 채우는지(�
 |---|---|---|
 | 종류별 개수 | `show bgp l2vpn evpn summary` (스파인에서) | `show bgp evpn summary` |
 | 한 종류만 | `show bgp l2vpn evpn route-type 3` | `show bgp evpn route-type imet` |
-| BUM 복제 목록 | `show nve peers` | `show vxlan vtep` |
+| BUM 복제 목록 | `show nve vni ingress-replication` | `show vxlan vtep` |
 | Type-2가 MAC 표에 들어갔나 | `show l2route evpn mac all` | `show vxlan address-table` |
 | Type-5가 VRF 표에 들어갔나 | `show ip route vrf <VRF>` | `show ip route vrf <VRF>` |
 
@@ -270,7 +270,7 @@ MAC만 있는 줄은 L2 전달(MAC 표)에, MAC + IP 줄은 ARP 억제와 대칭
 <details markdown="1">
 <summary>3. Arista의 `show vxlan vtep`에서 어떤 VTEP은 `flood, unicast`, 어떤 VTEP은 `unicast` 만입니다. 차이는?</summary>
 
-`flood`는 그 VTEP에게서 Type-3을 받아 BUM 복제 목록에 넣었다는 뜻입니다. Border Leaf처럼 L2 VNI가 없어 Type-3을 안 보내는 VTEP은 Type-2 · 5의 다음 홉으로만 쓰여 `unicast`만 붙습니다.
+`flood`는 그 VTEP에게서 Type-3을 받아 BUM 복제 목록에 넣었다는 뜻입니다. Border Leaf처럼 L2 VNI가 없어 Type-3을 안 보내는 VTEP은 Type-2 · 5의 next-hop으로만 쓰여 `unicast`만 붙습니다.
 </details>
 
 <details markdown="1">
@@ -290,6 +290,7 @@ MAC만 있는 줄은 L2 전달(MAC 표)에, MAC + IP 줄은 ARP 억제와 대칭
 - [RFC 7432 — BGP MPLS-Based Ethernet VPN](https://www.rfc-editor.org/rfc/rfc7432) (5 ESI 형식, 7.1~7.4 경로 종류, 8 멀티호밍, 9.2 원격 학습)
 - [RFC 8365 — EVPN을 NVO(VXLAN)에 쓰기](https://www.rfc-editor.org/rfc/rfc8365) (5.1.3 경로 구성, 8 멀티호밍, 9 IMET와 PMSI)
 - [RFC 9136 — IP Prefix Advertisement in EVPN](https://www.rfc-editor.org/rfc/rfc9136) (3 Type-5)
+- [RFC 9251 — IGMP and MLD Proxies for EVPN](https://www.rfc-editor.org/rfc/rfc9251) (9 Type-6~8) · [RFC 9572 — Updates to EVPN BUM Procedures](https://www.rfc-editor.org/rfc/rfc9572) (3 Type-9~11)
 - [RFC 9135 — Integrated Routing and Bridging in EVPN](https://www.rfc-editor.org/rfc/rfc9135)
 - [RFC 4456 — BGP Route Reflection](https://www.rfc-editor.org/rfc/rfc4456) (Originator ID, Cluster List)
 - [Arista EOS — EVPN 설정](https://www.arista.com/en/um-eos/eos-configuring-evpn)

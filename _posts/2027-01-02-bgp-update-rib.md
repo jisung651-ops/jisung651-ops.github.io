@@ -38,11 +38,13 @@ OSPF처럼 30분마다 다시 보내지 않습니다. 처음에 한 번 다 보�
 
 ![BGP 경로가 거치는 표](/assets/img/bgp/ribs.svg)
 
+> `< >` 안은 내 환경에 맞는 값으로 바꿔 넣습니다. 예: `<피어 IP>` → `10.0.0.2` (상대 라우터의 BGP 주소)
+
 | 표 | 내용 | 보는 명령 (IOS) |
 |---|---|---|
-| Adj-RIB-In | 이웃이 준 그대로 | `show ip bgp neighbors X received-routes` (soft-reconfiguration inbound 필요) |
-| Loc-RIB | 입구 정책을 거친 경로와 최적 경로 | `show ip bgp` |
-| Adj-RIB-Out | 출구 정책을 거쳐 이웃에게 보낸 것 | `show ip bgp neighbors X advertised-routes` |
+| Adj-RIB-In | 피어가 준 그대로 | `show ip bgp neighbors <피어 IP> received-routes` (soft-reconfiguration inbound 필요) |
+| Loc-RIB | 입구 정책을 거쳐 고른 최적 경로 | `show ip bgp` (IOS는 떨어진 후보까지 함께 보여 주고, 최적에 `>`를 붙임) |
+| Adj-RIB-Out | 출구 정책을 거쳐 피어에게 보낸 것 | `show ip bgp neighbors <피어 IP> advertised-routes` |
 
 여기에 장비 전체가 쓰는 라우팅 테이블(RIB)과 하드웨어 표(FIB)가 뒤에 있습니다. BGP에서 최적이어도 라우팅 테이블에서 다른 프로토콜에 질 수 있습니다.
 
@@ -67,7 +69,7 @@ router bgp 1
  network 11.11.11.0 mask 255.255.255.0
 ```
 
-오류는 나지 않습니다. 대신 BGP 표에 아무것도 없고, 이웃 R1도 모릅니다.
+오류는 나지 않습니다. 대신 BGP 표에 아무것도 없고, 피어 R1도 모릅니다.
 
 ```text
 R1#sh ip route 11.11.11.0
@@ -146,11 +148,11 @@ router bgp 1
 
 | 방법 | 대상 | 조건 |
 |---|---|---|
-| `network 0.0.0.0` | 모든 이웃 | 라우팅 테이블에 0.0.0.0/0이 있어야 함 |
-| `neighbor X default-originate` | 그 이웃만 | 없어도 광고 |
-| `default-information originate` + 재분배 | 모든 이웃 | 재분배할 기본 경로가 있어야 함 |
+| `network 0.0.0.0` | 모든 피어 | 라우팅 테이블에 0.0.0.0/0이 있어야 함 |
+| `neighbor <피어 IP> default-originate` | 그 피어만 | 없어도 광고 |
+| `default-information originate` + 재분배 | 모든 피어 | 재분배할 기본 경로가 있어야 함 |
 
-R1에서 R2에게만 `default-originate`를 넣은 결과입니다. 같은 R1의 이웃인 R5에는 기본 경로가 없습니다.
+R1에서 R2에게만 `default-originate`를 넣은 결과입니다. 같은 R1의 피어인 R5에는 기본 경로가 없습니다.
 
 ```text
 R2#sh ip bgp
@@ -188,9 +190,9 @@ O        1.1.1.1 [110/11] via 10.1.12.1, 00:42:42, Ethernet0/0
 B        1.1.1.1 [200/0] via 1.1.1.1
 ```
 
-IOS는 이런 경로도 기본적으로 이웃에게 광고합니다. 싫다면 `bgp suppress-inactive`를 씁니다.
+IOS는 이런 경로도 기본적으로 피어에게 광고합니다. 싫다면 `bgp suppress-inactive`를 씁니다.
 
-둘째 줄은 진짜 문제입니다. 다음 홉 10.1.14.4로 가는 길을 R2가 모릅니다. 최적 경로 후보에서 빠지고, 라우팅 테이블에도 없고, 이웃에게도 안 알립니다. 왜 이런 일이 생기는지가 다음 글의 주제입니다.
+둘째 줄은 진짜 문제입니다. next-hop(다음 홉) 10.1.14.4로 가는 길을 R2가 모릅니다. 최적 경로 후보에서 빠지고, 라우팅 테이블에도 없고, 피어에게도 안 알립니다. 왜 이런 일이 생기는지가 다음 글의 주제입니다.
 
 자기가 만든 경로는 Next Hop이 `0.0.0.0`, Weight가 `32768`입니다. 두 값만 봐도 내 경로인지 알 수 있습니다.
 
@@ -201,7 +203,7 @@ IOS는 이런 경로도 기본적으로 이웃에게 광고합니다. 싫다면 
 | 방법 | 세션 | 부담 |
 |---|---|---|
 | `clear ip bgp *` | 끊김 | 모든 경로가 사라졌다 돌아옴. 운영 중에는 피함 |
-| `clear ip bgp X soft in` | 유지 | 상대에게 경로를 다시 달라고 요청 (ROUTE-REFRESH) |
+| `clear ip bgp <피어 IP> soft in` | 유지 | 상대에게 경로를 다시 달라고 요청 (ROUTE-REFRESH) |
 | `soft-reconfiguration inbound` | 유지 | 받은 원본을 통째로 저장. 메모리를 더 씀 |
 
 요즘 장비는 거의 ROUTE-REFRESH를 지원합니다. R3가 요청을 받은 순간입니다.
@@ -238,7 +240,7 @@ IOS는 이런 경로도 기본적으로 이웃에게 광고합니다. 싫다면 
 <details markdown="1">
 <summary>3. `* i`이고 `>`가 없는 경로 하나뿐입니다. 무엇부터 보나요?</summary>
 
-다음 홉으로 가는 길입니다. `show ip route <다음 홉>`에서 못 찾으면 최적 경로 계산에서 빠집니다.
+next-hop으로 가는 길입니다. `show ip route <next-hop>`에서 못 찾으면 최적 경로 계산에서 빠집니다.
 </details>
 
 ## 참고 문서

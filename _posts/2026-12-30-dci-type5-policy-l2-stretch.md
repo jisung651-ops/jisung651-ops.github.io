@@ -116,7 +116,7 @@ prefix-list의 순번을 10310, 10320으로 쓴 것은 작은 습관입니다. V
 
 대한전자는 서울에 인터넷 출구가 없습니다. 부산의 출구(Border Leaf → 외부 라우터 → 방화벽)를 같이 씁니다. 경로가 퍼지는 순서는 이렇습니다.
 
-| 단계 | 장비 | 기본 경로의 넥스트 홉 |
+| 단계 | 장비 | 기본 경로의 next-hop |
 |---|---|---|
 | 1 | 외부 라우터 → 부산 Border Leaf | 외부 라우터 (eBGP) |
 | 2 | 부산 Border Leaf → 부산 BGW (EVPN Type-5) | Border Leaf VTEP 172.17.2.51 |
@@ -166,7 +166,7 @@ route-map RM-UL-TO-DCI permit 10
 
 ## 5. 설정에서 놓치기 쉬운 것
 
-EVPN 이웃에 정책을 거는 위치입니다.
+EVPN 피어에 정책을 거는 위치입니다.
 
 ```
 router bgp 65002
@@ -183,7 +183,7 @@ router bgp 65002
       route-map RM-EVPN-OUT out
 ```
 
-`peer-type fabric-external`이 "이 이웃은 다른 사이트"라고 알려 주고, BGW는 이 이웃으로 보낼 때 경로를 다시 만듭니다(넥스트 홉 = VIP). route-map은 그 뒤에 적용됩니다. 사이트 안 스파인과의 세션에는 이 정책을 걸지 않습니다. 사이트 안에서는 모든 경로가 오가야 하기 때문입니다.
+`peer-type fabric-external`이 "이 피어는 다른 사이트"라고 알려 주고, BGW는 이 피어로 보낼 때 경로를 다시 만듭니다(next-hop(다음 홉) = VIP). route-map은 이 피어와 주고받는 경로에만 걸립니다. 사이트 안 스파인과의 세션에는 이 정책을 걸지 않습니다. 사이트 안에서는 모든 경로가 오가야 하기 때문입니다.
 
 ## 6. 확인: 라우팅 표와 NVE
 
@@ -232,12 +232,12 @@ B-BGW-1# show ip route vrf TN-DAEHAN-ELEC
 
 | 줄 | 서울 BGW | 부산 BGW | 읽는 법 |
 |---|---|---|---|
-| 0.0.0.0/0 | 부산 VIP, `external`, `tag 65002` | Border Leaf .51, `internal`, `tag 65012` | 기본 경로는 외부 라우터(AS 65012)에서 시작해 부산 안을 거쳐 서울로. 서울은 부산 VIP만 앎 |
+| 0.0.0.0/0 | 부산 VIP, `external`, `tag 65002` | Border Leaf .51, `internal`, `tag 65012` | 기본 경로는 외부 라우터(AS 65012)에서 들어와 부산 안을 거쳐 서울로. 서울은 부산 VIP만 앎 |
 | 10.3.30.0/24 | 서울 리프 .41 | 부산 리프 .101 | 같은 서브넷이 양쪽에 있고, 각자 자기 사이트 것을 씀. 사이트를 넘지 않음 |
 | 10.3.30.11/32 | 서울 리프 .106 (`internal`) | 서울 VIP (`external`) | 서울 호스트 하나는 정확한 위치로. 부산은 Type-2로 받음 |
-| `tunnelid` | `0xac1102c8` | `0xac1101c8` | 넥스트 홉을 16진수로 쓴 값. `ac.11.02.c8` = 172.17.2.200 |
+| `tunnelid` | `0xac1102c8` | `0xac1101c8` | next-hop을 16진수로 쓴 값. `ac.11.02.c8` = 172.17.2.200 |
 
-`tag`은 경로가 처음 들어온 AS입니다. 서울 기본 경로의 `tag 65002`는 "부산에서 왔다", 부산 기본 경로의 `tag 65012`는 "외부 라우터에서 왔다"는 뜻입니다.
+`tag`는 AS_PATH의 맨 앞 AS, 즉 경로를 바로 넘겨준 AS입니다. AS_PATH가 비어 있으면 자기 AS가 나옵니다. 서울 기본 경로의 `tag 65002`는 "부산에서 왔다", 부산 기본 경로의 `tag 65012`는 "외부 라우터에서 왔다"는 뜻입니다.
 
 ### 패킷: L2 연장 구간의 바깥 헤더
 
@@ -284,9 +284,9 @@ Flags 칸의 MS-IR(Multisite Ingress Replication)입니다. 이 표시가 없는
 </details>
 
 <details markdown="1">
-<summary>4. 서울 BGW의 기본 경로 넥스트 홉이 부산 Border Leaf가 아니라 부산 VIP인 이유는?</summary>
+<summary>4. 서울 BGW의 기본 경로 next-hop이 부산 Border Leaf가 아니라 부산 VIP인 이유는?</summary>
 
-부산 BGW가 다른 사이트로 경로를 보낼 때 넥스트 홉을 자기 VIP로 바꿔 다시 만들어 광고하기 때문입니다. 서울은 부산 내부 구조를 모르고, 부산 VIP까지만 보내면 부산 BGW가 Border Leaf로 다시 싸서 보냅니다.
+부산 BGW가 다른 사이트로 경로를 보낼 때 next-hop을 자기 VIP로 바꿔 다시 만들어 광고하기 때문입니다. 서울은 부산 내부 구조를 모르고, 부산 VIP까지만 보내면 부산 BGW가 Border Leaf로 다시 싸서 보냅니다.
 </details>
 
 <details markdown="1">

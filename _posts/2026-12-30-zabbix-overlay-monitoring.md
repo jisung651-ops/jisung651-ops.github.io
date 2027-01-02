@@ -19,7 +19,7 @@ tags: [Zabbix, Monitoring, EVPN, NX-API, eAPI, Operations]
 
 ## 1. 배경: 화면은 초록, 서비스는 빨강
 
-12월 2일 밤, 실제로 겪은 장애 세 건입니다. 당시 관제는 Zabbix 기본 SNMP 템플릿(장비 생존, 인터페이스, BGP 이웃)이었습니다.
+12월 2일 밤, 실제로 겪은 장애 세 건입니다. 당시 관제는 Zabbix 기본 SNMP 템플릿(장비 생존, 인터페이스, BGP 피어)이었습니다.
 
 | # | 일어난 일 | 기본 관제에서 |
 |---|---|---|
@@ -38,11 +38,11 @@ tags: [Zabbix, Monitoring, EVPN, NX-API, eAPI, Operations]
 | 층 | 표준 MIB | 비고 |
 |---|---|---|
 | 장비 · 인터페이스 | IF-MIB (RFC 2863) 등 | 기본 템플릿이 잘 봄 |
-| BGP 세션 | BGP4-MIB (RFC 4273) | 이웃 세션 상태까지. EVPN 경로 수 같은 주소 계열별 정보는 없음 |
+| BGP 세션 | BGP4-MIB (RFC 4273) | 피어 세션 상태까지. EVPN 경로 수 같은 address-family별 정보는 없음 |
 | VXLAN · NVE · VNI | 없음 | 벤더 전용 MIB가 있어도 장비 · 버전마다 다름 |
 | 설정 상태 (boot 변수, 저장 여부) | 없음 | |
 
-그래서 위 두 줄은 **장비 API로 직접** 읽기로 했습니다. NX-OS는 NX-API, Arista는 eAPI로 `show` 명령을 HTTPS로 보내고 JSON으로 받습니다.
+그래서 표의 아래 두 줄(VXLAN, 설정 상태)은 **장비 API로 직접** 읽기로 했습니다. NX-OS는 NX-API, Arista는 eAPI로 `show` 명령을 HTTPS로 보내고 JSON으로 받습니다.
 
 ### 2-2. Script 항목: 수집기를 따로 두지 않는다
 
@@ -68,7 +68,7 @@ function nx(cmd, ascii) {
         chunk: '0', sid: '1', input: cmd, output_format: 'json'}}));
     ...
 }
-var e = nx('show bgp l2vpn evpn summary');   // EVPN 이웃 수 · Established 수
+var e = nx('show bgp l2vpn evpn summary');   // EVPN 피어 수 · Established 수
 var v = nx('show nve peers');                // NVE 피어 중 Up 인 것
 var n = nx('show nve vni');                  // VNI 중 Up 이 아닌 것
 ```
@@ -85,19 +85,19 @@ var n = nx('show nve vni');                  // VNI 중 Up 이 아닌 것
 | NX-API 표는 한 줄이면 객체, 여러 줄이면 배열로 옴 | 키 이름으로 객체를 모두 찾는 함수 하나로 처리 |
 | 관제 계정은 권한이 낮아 `show boot` · `show running-config diff`가 거부됨 | 읽기에 필요한 권한이 있는 자동화 계정을 씀 |
 
-Arista는 eAPI가 처음부터 JSON-RPC 이고(`runCmds`), 출력 키를 NX-OS 쪽과 똑같이 맞춰 두어 트리거 하나로 두 벤더를 봅니다. 차이도 있습니다. Arista의 VTEP 목록에는 피어별 상태가 없어서 보이는 VTEP 수를 피어 수로 셉니다.
+Arista는 eAPI가 처음부터 JSON-RPC이고(`runCmds`), 출력 키를 NX-OS 쪽과 똑같이 맞춰 두어 트리거 하나로 두 벤더를 봅니다. 차이도 있습니다. Arista의 VTEP 목록에는 피어별 상태가 없어서 보이는 VTEP 수를 피어 수로 셉니다.
 
 ### 2-3. 실제로 모인 값
 
 ![Zabbix 최신 데이터: 오버레이](/assets/img/zabbix/zabbix-latest-overlay.jpg)
 
-`component: overlay` 태그로 걸러 본 화면입니다. 장비마다 EVPN 세션 설정 수와 Established 수, 안 붙은 이웃 목록이 1분마다 들어옵니다. 설정 수와 Established 수가 다르면 그 차이만큼이 장애입니다.
+`component: overlay` 태그로 걸러 본 화면입니다. 장비마다 EVPN 세션 설정 수와 Established 수, 안 붙은 피어 목록이 1분마다 들어옵니다. 설정 수와 Established 수가 다르면 그 차이만큼이 장애입니다.
 
 ### 2-4. 트리거: 기준선과 "3번 연속"
 
 NVE 피어 수는 장비마다 정상값이 다릅니다. 리프는 다른 VTEP 수만큼, BGW는 더 많습니다. 그래서 고정 숫자 대신 **패브릭이 정상일 때 장비별 값을 기준선으로 저장**하고, 그보다 적으면 울리게 했습니다.
 
-처음에는 한 번만 떨어져도 울렸습니다. 그런데 Site A의 오래된 가상 스파인(메모리 97~98%)이 약 10분마다 20~40초씩 OSPF hello를 놓쳐 이웃이 깜빡였고, 발생 · 해제 메일이 쏟아졌습니다. 설정 변경도 로그인도 없는 깜빡임이었습니다. 그래서 **최근 값 3개(1분 주기, 약 2분)가 모두 기준 아래일 때만** 울리게 바꿨습니다.
+처음에는 한 번만 떨어져도 울렸습니다. 그런데 Site A의 오래된 가상 스파인(메모리 97~98%)이 약 10분마다 20~40초씩 OSPF hello를 놓쳐 네이버가 깜빡였고, 발생 · 해제 메일이 쏟아졌습니다. 설정 변경도 로그인도 없는 깜빡임이었습니다. 그래서 **최근 값 3개(1분 주기, 약 2분)가 모두 기준 아래일 때만** 울리게 바꿨습니다.
 
 | 판정 | 장점 | 단점 |
 |---|---|---|
@@ -142,10 +142,10 @@ SLA는 "사이트 간 가용성 99.9%" 하나만 걸었고, BGW의 Multi-Site DC
 
 | 장애 | 이 구성에서 |
 |---|---|
-| 장비 · 링크 다운 | ○ (기본 템플릿, 맵 링크 빨강) |
-| EVPN 세션 · NVE 피어 · VNI · Multi-Site 링크 | ○ (Script 항목) |
-| boot 변수 · 저장 안 한 변경 · 관리 설정 누락 · 손 변경 | ○ (구성 준수) |
-| 제어 평면 정상 + 데이터 경로 실패 | ✕ (VRF 감시 루프백이 필요) |
+| 장비 · 링크 다운 | 감지 (기본 템플릿, 맵 링크 빨강) |
+| EVPN 세션 · NVE 피어 · VNI · Multi-Site 링크 | 감지 (Script 항목) |
+| boot 변수 · 저장 안 한 변경 · 관리 설정 누락 · 손 변경 | 감지 (구성 준수) |
+| 제어 평면 정상 + 데이터 경로 실패 | 감지 못 함 (VRF 감시 루프백이 필요) |
 
 ## 4. 표준과 용어
 
@@ -190,7 +190,7 @@ SLA는 "사이트 간 가용성 99.9%" 하나만 걸었고, BGW의 Multi-Site DC
 ## 확인 문제
 
 <details markdown="1">
-<summary>1. BGP4-MIB로 EVPN 이웃의 세션 상태는 보이는데, 왜 오버레이 관제가 따로 필요한가요?</summary>
+<summary>1. BGP4-MIB로 EVPN 피어의 세션 상태는 보이는데, 왜 오버레이 관제가 따로 필요한가요?</summary>
 
 세션 상태만 보이고 NVE 피어, VNI 상태, Multi-Site 링크, EVPN 경로 수 같은 오버레이 정보는 표준 MIB에 없기 때문입니다. 세션은 Up인데 VTEP 피어가 빠지는 장애를 못 봅니다.
 </details>

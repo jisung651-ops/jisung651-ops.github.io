@@ -59,9 +59,9 @@ DCI 라우터는 EVPN을 전혀 모릅니다. BGW 루프백 사이의 IP 패킷�
 
 사이트 A의 리프가 광고한 경로를 BGW가 그대로 넘기면, 사이트 B는 사이트 A 리프의 VTEP 주소를 알아야 합니다. 그러면 사이트를 나눈 의미가 없습니다.
 
-그래서 BGW는 경로를 **다시 만들어서(re-originate)** 넘깁니다. 이때 넥스트 홉을 **자기 사이트의 대표 주소(VIP)**로 바꿉니다. 사이트 B가 보기에 사이트 A의 모든 호스트는 "A-BGW VIP 뒤에 있는 것"이 됩니다.
+그래서 BGW는 경로를 **다시 만들어서(re-originate)** 넘깁니다. 이때 next-hop(다음 홉)을 **자기 사이트의 대표 주소(VIP)**로 바꿉니다. 사이트 B가 보기에 사이트 A의 모든 호스트는 "A-BGW VIP 뒤에 있는 것"이 됩니다.
 
-실제로 B-BGW-1의 EVPN 테이블에서 사이트 A의 Type-5 경로를 보면 넥스트 홉이 A의 VIP입니다.
+실제로 B-BGW-1의 EVPN 테이블에서 사이트 A의 Type-5 경로를 보면 next-hop이 A의 VIP입니다.
 
 ```
 Route Distinguisher: 1:50301
@@ -69,7 +69,7 @@ Route Distinguisher: 1:50301
                       172.17.1.200             1                     0 65001 ?
 ```
 
-`e`는 eBGP로 받았다는 뜻, `65001`은 사이트 A의 AS입니다. 넥스트 홉 `172.17.1.200`이 A-BGW의 VIP입니다.
+`e`는 eBGP로 받았다는 뜻, `65001`은 사이트 A의 AS입니다. next-hop `172.17.1.200`이 A-BGW의 VIP입니다.
 
 ### 2-3. BGW가 패킷에 하는 일: 재캡슐화
 
@@ -98,13 +98,13 @@ BGW에는 VTEP 주소가 두 개 있습니다.
 
 Anycast BGW는 BGW 여러 대가 같은 VIP를 갖는 방식입니다. DCI 쪽에서 보면 VIP로 가는 경로가 여러 개(ECMP)라서, 한 대가 죽어도 나머지로 갑니다. 대신 BGW 한 대 한 대를 구별해야 할 때는 PIP를 씁니다.
 
-Cisco 문서도 두 루프백을 따로 두라고 하고, 두 주소 모두 전송망의 장비와 상대 VTEP이 알아야 한다고 적고 있습니다. 그리고 BGW에 직접 붙은 L3 서비스는 Type-5를 **PIP를 넥스트 홉으로** 광고한다고 되어 있습니다. 같은 BGW 라도 경로에 따라 VIP로 나가기도 하고 PIP로 나가기도 한다는 뜻입니다.
+Cisco 문서도 두 루프백을 따로 두라고 하고, 두 주소 모두 전송망의 장비와 상대 VTEP이 알아야 한다고 적고 있습니다. 그리고 BGW에 직접 붙은 L3 서비스는 Type-5를 **PIP를 next-hop으로** 광고한다고 되어 있습니다. 같은 BGW 라도 경로에 따라 VIP로 나가기도 하고 PIP로 나가기도 한다는 뜻입니다.
 
-### 2-5. 핵심 원리: VTEP은 아는 피어에서 온 VXLAN만 받는다
+### 2-5. 핵심 원리: BGW는 아는 피어에서 온 VXLAN만 받는다
 
-EVPN에서 VTEP은 **제어 평면(BGP)으로 배운 피어** 목록을 갖고 있습니다. EVPN 경로의 넥스트 홉, 그리고 Type-3(IMET) 경로를 광고한 주소가 피어가 됩니다. `show nve peers`에 보이는 목록이 이것입니다.
+EVPN에서 VTEP은 **제어 평면(BGP)으로 배운 피어** 목록을 갖고 있습니다. EVPN 경로의 next-hop, 그리고 Type-3(IMET) 경로를 광고한 주소가 피어가 됩니다. `show nve peers`에 보이는 목록이 이것입니다.
 
-VXLAN 패킷이 들어오면 VTEP은 바깥 출발지 IP를 이 목록과 맞춰 봅니다. **목록에 없는 주소에서 온 VXLAN은 버립니다.** 아무나 VXLAN을 넣어 테넌트 망에 끼어들지 못하게 하는 장치입니다.
+VXLAN 패킷이 들어오면 VTEP은 바깥 출발지 IP를 이 목록과 맞춰 봅니다. **목록에 없는 주소에서 온 VXLAN은 버립니다.** 아무나 VXLAN을 넣어 테넌트 망에 끼어들지 못하게 하는 장치입니다. VXLAN 표준(RFC 7348)이 정한 규칙은 아니고 NX-OS의 EVPN 동작입니다. 벤더나 버전이 다르면 다를 수 있습니다.
 
 즉, 제어 평면이 알려 준 주소와 데이터 평면의 실제 출발지가 어긋나면 통신이 끊깁니다. BGP가 전부 Up이어도요.
 
@@ -126,9 +126,9 @@ Cisco 10.2 가이드는 `fabric-tracking`과 `dci-tracking`을 Anycast BGW의 �
 
 | 방법 | 장점 | 단점 | 고른 이유 |
 |---|---|---|---|
-| 패브릭 하나를 두 사이트로 늘리기 | 설정이 가장 단순 | 장애 · BUM 영역이 하나, 피어 수 증가 | ✕ (사이트 독립 요구) |
-| 사이트별 패브릭 + DCI는 L3 라우팅만 (VRF-Lite) | 경계가 가장 확실 | L2 연장 불가, VRF마다 설정 | ✕ (일부 서비스 IP 유지 필요) |
-| **EVPN Multi-Site (BGW)** | 사이트 독립 + 필요한 VNI만 L2/L3 연장, 경로 정책으로 범위 제어 | BGW 동작을 이해해야 함 (이 글의 함정) | ○ |
+| 패브릭 하나를 두 사이트로 늘리기 | 설정이 가장 단순 | 장애 · BUM 영역이 하나, 피어 수 증가 | 제외 (사이트 독립 요구) |
+| 사이트별 패브릭 + DCI는 L3 라우팅만 (VRF-Lite) | 경계가 가장 확실 | L2 연장 불가, VRF마다 설정 | 제외 (일부 서비스 IP 유지 필요) |
+| **EVPN Multi-Site (BGW)** | 사이트 독립 + 필요한 VNI만 L2/L3 연장, 경로 정책으로 범위 제어 | BGW 동작을 이해해야 함 (이 글의 함정) | **선택** |
 
 ## 5. 설정
 
@@ -178,7 +178,7 @@ router bgp 65002
 
 읽을 곳은 세 가지입니다.
 
-- `member vni 10330`에만 `multisite ingress-replication`이 있습니다. 사이트 사이로 L2를 늘리는 VNI는 이것 하나뿐입니다. 나머지 L2 VNI는 사이트 안에만 머뭅니다.
+- `member vni 10330`에 `multisite ingress-replication`이 있습니다. 이 줄이 있는 VNI만 사이트 사이로 L2를 늘립니다. 실제로는 10350까지 둘이고(12편), 나머지 L2 VNI는 사이트 안에만 머뭅니다.
 - DCI 쪽 IPv4 eBGP로는 루프백 세 개(RID, PIP, VIP)만 광고합니다. DCI는 사이트 안 주소를 전혀 모릅니다.
 - 상대 BGW와의 EVPN 피어에 `route-map`이 걸려 있습니다. 어떤 Type-5를 주고받을지 허용 목록으로 제한합니다. 이 정책은 다음 글에서 다룹니다.
 
@@ -217,7 +217,7 @@ Peer-Ip: 172.17.1.200
 
 같은 A-BGW가 피어로 **두 번** 보입니다.
 
-- `172.17.1.200` (VIP): Router-Mac이 있고 L3VNI(503xx)를 배웠습니다. Type-2, Type-5의 넥스트 홉으로 배운 피어입니다.
+- `172.17.1.200` (VIP): Router-Mac이 있고 L3VNI(503xx)를 배웠습니다. Type-2, Type-5의 next-hop으로 배운 피어입니다.
 - `172.17.1.61` (PIP): Router-Mac이 없고 L2 VNI만 배웠습니다. A-BGW가 자기 L2 VNI에 대해 PIP로 광고한 Type-3 덕분에 알게 된 피어입니다.
 
 ```
@@ -306,7 +306,7 @@ VXLAN은 상대 BGW까지 잘 갔습니다. PNET 문제가 아니었습니다. B
 ## 확인 문제
 
 <details markdown="1">
-<summary>1. BGW가 상대 사이트로 경로를 넘길 때 넥스트 홉을 자기 VIP로 바꾸는 이유는?</summary>
+<summary>1. BGW가 상대 사이트로 경로를 넘길 때 next-hop을 자기 VIP로 바꾸는 이유는?</summary>
 
 상대 사이트가 우리 사이트 안의 리프 VTEP 주소를 몰라도 되게 하려는 것입니다. 상대에게 우리 사이트는 "VIP 하나"로 보이고, 사이트 안 변화(리프 추가 · 장애)가 밖으로 드러나지 않습니다.
 </details>
@@ -326,7 +326,7 @@ VIP는 1개(두 대가 같은 값), PIP는 2개(대당 하나)입니다. DCI에�
 <details markdown="1">
 <summary>4. B-BGW의 NVE 피어에 A-BGW의 PIP는 Router-Mac이 n/a이고 L2 VNI만, VIP는 Router-Mac이 있고 L3VNI까지 보입니다. 왜 다를까요?</summary>
 
-PIP는 A-BGW가 자기 L2 VNI에 대해 광고한 Type-3(IMET)로 배운 피어라 L2 정보만 있습니다. VIP는 Type-2(MAC · IP), Type-5(IP 대역) 경로의 넥스트 홉으로 배운 피어라 L3VNI와 Router-Mac(대칭 IRB 용)이 함께 옵니다.
+PIP는 A-BGW가 자기 L2 VNI에 대해 광고한 Type-3(IMET)로 배운 피어라 L2 정보만 있습니다. VIP는 Type-2(MAC · IP), Type-5(IP 대역) 경로의 next-hop으로 배운 피어라 L3VNI와 Router-Mac(대칭 IRB 용)이 함께 옵니다.
 </details>
 
 <details markdown="1">

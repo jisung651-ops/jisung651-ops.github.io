@@ -93,7 +93,7 @@ Site A 장비는 중앙 서버와 자기 게이트웨이로만 나갈 수 있습
 
 할 수는 있습니다. 그런데 이 구성은 평소 길(라우터)과 백업 길(방화벽)이 **다른 장비**입니다. 고정 경로로 하면 서울 · 부산의 라우터 · 방화벽 네 곳에 각각 경로와 감시를 넣어야 하고, 서울과 부산이 따로 판단하다 보면 가는 길은 VPN, 오는 길은 전용선처럼 **왕복이 어긋날** 수 있습니다. 상태를 보는 방화벽은 한쪽 방향만 본 연결을 끊습니다. OSPF는 양쪽이 같은 링크 상태를 보고 같이 움직이니 이 문제가 없습니다.
 
-그리고 VPN 위로 OSPF를 태우려면 정책 기반 VPN(crypto map)이 아니라 **경로 기반 VPN(VTI)** 이어야 합니다. 터널이 인터페이스로 보여야 OSPF 이웃을 맺을 수 있습니다.
+그리고 VPN 위로 OSPF를 태우려면 정책 기반 VPN(crypto map)이 아니라 **경로 기반 VPN(VTI)** 이어야 합니다. 터널이 인터페이스로 보여야 OSPF 네이버를 맺을 수 있습니다.
 </details>
 
 <details markdown="1">
@@ -132,7 +132,7 @@ MGMT-R-NOC#show ip route 10.255.1.0 | i via|\*
   * 10.255.255.2, from 10.255.1.1, 00:03:28 ago, via Ethernet0/1
 ```
 
-링크를 내리자 OSPF 이웃이 바로 내려갔습니다.
+링크를 내리자 OSPF 네이버가 바로 내려갔습니다.
 
 ```text
 Nov 30 13:49:23.799: %OSPF-5-ADJCHG: Process 1, Nbr 10.255.1.1 on Ethernet0/1 from FULL to DOWN, Neighbor Down: Interface down or detached
@@ -160,7 +160,7 @@ HOST: MGMT-SRV-CENTRAL            Loss%   Snt   Last   Avg  Best  Wrst StDev
 |---|---|
 | ping 보냄 / 받음 | 807 / 780 |
 | 끊을 때 손실 | 27개 연속 = **약 5.4초** |
-| 복구 때 손실 | 없음 (`no shutdown` 뒤 약 6초 만에 이웃 FULL, 경로 원복) |
+| 복구 때 손실 | 없음 (`no shutdown` 뒤 약 6초 만에 네이버 FULL, 경로 원복) |
 | 관제 알림 (Zabbix "Link down") | 끊고 약 29초 뒤 발생, 복구하고 약 38초 뒤 해제 |
 
 복구 때 손실이 없는 이유는 B를 거치는 길이 살아 있는 상태에서 더 짧은 길이 **추가**되기 때문입니다. 끊을 때는 쓰던 길이 먼저 없어지고 새 길을 계산하는 동안 비니 손실이 생깁니다. 알림이 30초쯤 늦은 것은 수집 주기(1분) 때문이고, 손실 시간과는 별개입니다.
@@ -179,7 +179,7 @@ HOST: MGMT-SRV-CENTRAL            Loss%   Snt   Last   Avg  Best  Wrst StDev
 |---|---|---|
 | OSPF 비용 · 최단 경로 | RFC 2328 | 2-3, 3절 |
 | IPsec 구조 | RFC 4301 | 백업 VPN |
-| VRRP | RFC 5798 | 관리 라우터 이중화 (아래 한계) |
+| VRRP | RFC 9568 (RFC 5798을 대체) | 관리 라우터 이중화 (아래 한계) |
 | VRF (라우팅 표 분리) | RFC 4364의 VRF 개념 | 2-1 |
 
 용어: OOB(Out-of-Band) 관리는 "서비스와 다른 길로 관리"라는 뜻입니다. 반대로 서비스망 위로 관리하는 것을 In-Band라고 합니다. 벤더마다 관리 VRF 이름이 다릅니다(NX-OS `management`, Arista는 이름을 직접 지음).
@@ -193,7 +193,7 @@ HOST: MGMT-SRV-CENTRAL            Loss%   Snt   Last   Avg  Best  Wrst StDev
 | 사이트별 라우터 삼각 (구현) | 단순, 시험됨 | 서울 안에도 회선이 필요 |
 | **전용선 1 + 인터넷 VPN (설계)** | 장거리 회선 하나, 매체가 다른 두 길 | 방화벽 · VPN 운영, 전환 시간 미검증 |
 
-남는 한계도 있습니다. 사이트마다 관리 라우터와 관리 스위치가 한 대라, 그 장비가 죽으면 그 사이트 관리가 멈춥니다(콘솔 길만 남음). 게이트웨이까지 이중화하려면 관리 라우터를 두 대로 늘리고 VRRP로 묶습니다. 라우터와 방화벽을 VRRP로 묶는 것은 답이 아닙니다. 역할이 다른 장비이고, 방화벽 쪽이 VRRP를 지원하지 않는 경우도 많습니다.
+남는 한계도 있습니다. 사이트마다 관리 라우터와 관리 스위치가 한 대라, 그 장비가 죽으면 그 사이트 관리가 멈춥니다(콘솔 길만 남음). 게이트웨이까지 이중화하려면 관리 라우터를 두 대로 늘리고 VRRP로 묶습니다. 라우터와 방화벽을 VRRP로 묶는 것은 답이 아닙니다. 역할이 다른 장비이고, VRRP를 지원하지 않는 방화벽(Cisco ASA 등)도 있습니다.
 
 ## 6. 확인
 
@@ -248,6 +248,6 @@ HOST: MGMT-SRV-CENTRAL            Loss%   Snt   Last   Avg  Best  Wrst StDev
 
 - [RFC 2328 — OSPF Version 2](https://www.rfc-editor.org/rfc/rfc2328)
 - [RFC 4301 — Security Architecture for the Internet Protocol (IPsec)](https://www.rfc-editor.org/rfc/rfc4301)
-- [RFC 5798 — VRRP Version 3](https://www.rfc-editor.org/rfc/rfc5798)
+- [RFC 9568 — VRRP Version 3](https://www.rfc-editor.org/rfc/rfc9568)
 - [RFC 4364 — BGP/MPLS IP VPNs](https://www.rfc-editor.org/rfc/rfc4364) (VRF 개념)
 - [Cisco Nexus 9000 Unicast Routing 설정 가이드 10.2(x) — OSPFv2](https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/102x/configuration/Unicast-routing/cisco-nexus-9000-series-nx-os-unicast-routing-configuration-guide-release-102x/m_configuring_ospfv2.html)

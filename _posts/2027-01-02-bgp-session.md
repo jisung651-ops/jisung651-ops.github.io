@@ -7,7 +7,7 @@ description: "Idle에서 Established까지 상태가 바뀌는 과정을 debug �
 tags: [BGP, FSM, OPEN, NOTIFICATION, 트러블슈팅]
 ---
 
-BGP 장애의 절반은 "이웃이 안 올라온다"입니다. 이때 `show ip bgp summary`에 찍힌 상태 이름만 읽을 줄 알아도 볼 곳이 크게 줄어듭니다. 이 글은 debug 로그 세 개로 세션이 맺어지는 과정을 따라갑니다.
+BGP 장애의 절반은 "피어가 안 올라온다"입니다. 이때 `show ip bgp summary`에 찍힌 상태 이름만 읽을 줄 알아도 볼 곳이 크게 줄어듭니다. 이 글은 debug 로그 세 개로 세션이 맺어지는 과정을 따라갑니다.
 
 <div class="callout" markdown="1">
 **이 글에서 알게 되는 것**
@@ -25,7 +25,7 @@ BGP 장애의 절반은 "이웃이 안 올라온다"입니다. 이때 `show ip b
 
 | 상태 | 하는 일 | 여기서 멈추면 볼 곳 |
 |---|---|---|
-| Idle | 쉬는 중. 시작하거나 다시 시도할 때를 기다림 | 이웃 주소로 가는 경로, `shutdown` 여부 |
+| Idle | 쉬는 중. 시작하거나 다시 시도할 때를 기다림 | 피어 주소로 가는 경로, `shutdown` 여부 |
 | Connect | TCP 연결이 끝나기를 기다림 | 방화벽, TCP 179 |
 | Active | TCP 연결이 실패해 다시 시도함 | 상대 설정, 출발지 주소, MD5 |
 | OpenSent | OPEN을 보내고 상대 OPEN을 기다림 | ASN, 버전, 라우터 ID |
@@ -111,7 +111,7 @@ Capability는 "나는 이런 것도 할 줄 안다"는 목록입니다. 양쪽�
 
 양쪽이 제안한 값 가운데 **작은 값**을 씁니다. Cisco 기본값은 Keepalive 60초, Hold 180초입니다. RFC 4271은 90초를 제안합니다.
 
-실제 예가 있습니다. 부산 외부망의 ASA는 `timers bgp 5 15`이고, 이웃 라우터는 타이머를 따로 넣지 않았습니다. 그러면 Hold Time은 15초로 맞춰집니다. 메시지 수가 이를 보여 줍니다.
+실제 예가 있습니다. 부산 외부망의 ASA는 `timers bgp 5 15`이고, 피어 라우터는 타이머를 따로 넣지 않았습니다. 그러면 Hold Time은 15초로 맞춰집니다. 메시지 수가 이를 보여 줍니다.
 
 ```text
 Neighbor        V           AS MsgRcvd MsgSent   TblVer  InQ OutQ Up/Down  State/PfxRcd
@@ -124,7 +124,7 @@ Neighbor        V           AS MsgRcvd MsgSent   TblVer  InQ OutQ Up/Down  State
 
 ### 2-1. Connection refused: 출발지 주소가 다르다
 
-R1이 2.2.2.2를 이웃으로 지정했지만 출발지를 정하지 않은 상태입니다.
+R1이 2.2.2.2를 피어로 지정했지만 출발지를 정하지 않은 상태입니다.
 
 ```text
 *Sep 5 04:58:46.994: BGP: 2.2.2.2 open active, local address 10.1.1.1
@@ -132,7 +132,7 @@ R1이 2.2.2.2를 이웃으로 지정했지만 출발지를 정하지 않은 상�
 *Sep 5 04:58:46.996: BGP: 2.2.2.2 Active open failed - tcb is not available, open active delayed 7168ms (35000ms max, 60% jitter)
 ```
 
-답은 첫 줄의 `local address 10.1.1.1`에 있습니다. R2는 이웃을 1.1.1.1로 알고 있는데, 10.1.1.1이 두드리니 모르는 상대라며 거절했습니다. 고치는 명령은 한 줄입니다.
+답은 첫 줄의 `local address 10.1.1.1`에 있습니다. R2는 피어를 1.1.1.1로 알고 있는데, 10.1.1.1이 두드리니 모르는 상대라며 거절했습니다. 고치는 명령은 한 줄입니다.
 
 ```text
 R1(config-router)#nei 2.2.2.2 up lo0
@@ -141,7 +141,7 @@ R1(config-router)#nei 2.2.2.2 up lo0
 
 주소가 1.1.1.1로 바뀌자마자 올라왔습니다. 루프백으로 맺을 때 `update-source`가 꼭 필요한 이유입니다.
 
-### 2-2. no route to peer: 이웃에게 갈 길이 없다
+### 2-2. no route to peer: 피어에게 갈 길이 없다
 
 루프백끼리 맺으면서 IGP를 안 켠 경우입니다.
 
@@ -183,17 +183,19 @@ AS 10인 상대를 `remote-as 20`으로 넣은 경우입니다.
 | 2 | OPEN 오류 | 2/2 ASN 틀림, 2/3 라우터 ID 문제, 2/6 Hold Time 거절 |
 | 3 | UPDATE 오류 | 속성 형식 문제. 요즘은 세션을 안 끊고 그 경로만 철회로 처리하는 경우가 많음 (RFC 7606) |
 | 4 | Hold Timer 만료 | KEEPALIVE가 끊김 |
-| 5 | 상태 기계 오류 | 상태에 맞지 않는 메시지 |
+| 5 | FSM(상태 머신) 오류 | 상태에 맞지 않는 메시지 |
 | 6 | Cease | 6/1 최대 경로 수 초과, 6/2 관리자가 내림, 6/4 관리자 초기화 (RFC 4486) |
 
 ### 2-5. eBGP를 루프백으로 맺을 때
 
-eBGP는 이웃이 바로 옆에 있다고 가정합니다. IOS는 이웃 주소가 직접 연결된 서브넷에 없으면 TCP를 시도하지도 않습니다. 푸는 방법이 둘입니다.
+eBGP는 피어가 바로 옆에 있다고 가정합니다. IOS는 피어 주소가 직접 연결된 서브넷에 없으면 TCP를 시도하지도 않습니다. 푸는 방법이 둘입니다.
+
+> `< >` 안은 내 환경에 맞는 값으로 바꿔 넣습니다. 예: `<피어 IP>` → `10.0.0.2` (상대 라우터의 BGP 주소)
 
 | 명령 | 하는 일 | 맞는 곳 |
 |---|---|---|
-| `neighbor X ebgp-multihop 2` | TTL을 2로 올리고 직접 연결 검사도 끔 | 라우터를 하나 이상 건너야 할 때 |
-| `neighbor X disable-connected-check` | TTL 1은 그대로, 검사만 끔 | 바로 옆 장비와 루프백으로 맺을 때 |
+| `neighbor <피어 IP> ebgp-multihop 2` | TTL을 2로 올리고 직접 연결 검사도 끔 | 라우터를 하나 이상 건너야 할 때 |
+| `neighbor <피어 IP> disable-connected-check` | TTL 1은 그대로, 검사만 끔 | 바로 옆 장비와 루프백으로 맺을 때 |
 
 바로 옆 장비의 루프백은 한 홉 더 먼 곳이 아닙니다. 패킷이 그 장비에 도착하면 끝입니다. 그래서 TTL 1로도 되고, 막고 있던 것은 검사뿐입니다. 멀티홉을 쓴 실습에서는 이렇게 보입니다.
 
@@ -210,18 +212,18 @@ R2#sh ip bgp nei 3.3.3.3
 | TCP MD5 | 비밀번호를 모르는 상대. 오래된 방식이지만 널리 지원 | RFC 2385 |
 | TCP-AO | MD5를 대신함. 키 교체가 쉬움 | RFC 5925 |
 | GTSM (`ttl-security`) | 멀리서 보낸 가짜 패킷. TTL 255로 보내고 254 이상만 받음 | RFC 5082 |
-| ACL / CoPP | 이웃이 아닌 곳에서 오는 TCP 179 | 장비 기능 |
+| ACL / CoPP | 피어가 아닌 곳에서 오는 TCP 179 | 장비 기능 |
 
-MD5가 안 맞으면 상대는 아무 답도 하지 않습니다. 로그에 `Connection refused`가 아니라 시간 초과로 보이는 것이 구별점입니다. `ttl-security`와 `ebgp-multihop`은 한 이웃에 함께 쓸 수 없습니다.
+MD5가 안 맞으면 상대는 아무 답도 하지 않습니다. 로그에 `Connection refused`가 아니라 시간 초과로 보이는 것이 구별점입니다. `ttl-security`와 `ebgp-multihop`은 한 피어에 함께 쓸 수 없습니다.
 
 ## 4. 확인 순서
 
 1. `show ip bgp summary`로 상태를 본다. 숫자면 이 글은 끝, 글자면 다음.
-2. `show ip route <이웃 주소>`로 길이 있는지 본다.
-3. `ping <이웃> source <내 출발지>`. 출발지를 꼭 붙인다.
-4. `telnet <이웃> 179 /source-interface lo0`으로 TCP를 본다.
+2. `show ip route <피어 IP>`로 길이 있는지 본다.
+3. `ping <피어 IP> source <내 출발지>`. 출발지를 꼭 붙인다.
+4. `telnet <피어 IP> 179 /source-interface lo0`으로 TCP를 본다.
 5. 양쪽의 `neighbor` 주소와 `remote-as`가 거울처럼 맞는지 본다.
-6. 그래도 모르면 `debug ip bgp <이웃>`을 짧게 켠다.
+6. 그래도 모르면 `debug ip bgp <피어 IP>`를 짧게 켠다.
 
 ## 확인 문제
 
@@ -245,7 +247,7 @@ Hold Time은 작은 쪽인 15초입니다. Keepalive는 보통 그 3분의 1인 
 
 ## 참고 문서
 
-- [RFC 4271 — BGP-4](https://www.rfc-editor.org/rfc/rfc4271) (4 메시지 형식, 6 오류 처리, 8 상태 기계)
+- [RFC 4271 — BGP-4](https://www.rfc-editor.org/rfc/rfc4271) (4 메시지 형식, 6 오류 처리, 8 FSM)
 - [RFC 5492 — Capabilities Advertisement](https://www.rfc-editor.org/rfc/rfc5492)
 - [RFC 4486 — Cease 하위 코드](https://www.rfc-editor.org/rfc/rfc4486)
 - [RFC 5082 — GTSM](https://www.rfc-editor.org/rfc/rfc5082)

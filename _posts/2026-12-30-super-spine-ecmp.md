@@ -27,7 +27,7 @@ tags: [Clos, Super Spine, OSPF, ECMP, Anycast RP, Underlay]
 
 | | 2단 (스파인-리프) | 3단 (Super Spine + Pod) |
 |---|---|---|
-| 리프 최대 수 | 스파인 포트 수 | Pod 수 × Pod 안 스파인 포트 수 |
+| 리프 최대 수 | 스파인 포트 수 | Pod 수 × Pod 안 스파인의 아래쪽 포트 수 |
 | 늘리는 단위 | 리프 1대 | Pod 1개 (스파인 + 리프 묶음) |
 | 기존 장비 영향 | 스파인 포트가 차면 교체 | 기존 Pod 스파인에 위쪽 링크만 추가 |
 | 리프 간 최대 홉 | 2 (리프 → 스파인 → 리프) | 4 (Pod를 넘어갈 때) |
@@ -73,7 +73,7 @@ NEW 스파인에서 OLD 리프 루프백(172.16.1.51)까지 가는 비용을 계
 
 SSP-2를 거치는 길도 똑같이 40 + 40 + 41 = 121입니다. 비용이 같으니 OSPF는 두 길을 모두 라우팅 표에 넣습니다(RFC 2328 16.8, Equal-cost multipath). NX-OS는 기본으로 최대 8개까지 넣습니다.
 
-실제 출력입니다. 출력의 `[110/121]`은 `[관리 거리/메트릭]`이고, `ubest/mbest: 2/0`은 유니캐스트 최적 경로가 2개라는 뜻입니다.
+실제 출력입니다. 출력의 `[110/121]`은 `[AD/메트릭]`이고, `ubest/mbest: 2/0`은 유니캐스트 최적 경로가 2개라는 뜻입니다.
 
 ```text
 A-NEW-SP-1# show ip route 172.16.1.51
@@ -127,7 +127,7 @@ A-OLD-SP-1# show ip route 172.16.1.45
 
 | 장애 모양 | 알아채는 방법 | 걸리는 시간 |
 |---|---|---|
-| 포트가 내려감 (케이블 뽑힘, 상대 장비 꺼짐) | 인터페이스 down → OSPF 이웃을 바로 내림 | 거의 즉시 + SPF 계산 |
+| 포트가 내려감 (케이블 뽑힘, 상대 장비 꺼짐) | 인터페이스 down → OSPF 네이버를 바로 내림 | 거의 즉시 + SPF 계산 |
 | 포트는 살아 있는데 패킷이 안 감 (중간 장비 문제, 단방향 장애) | hello를 못 받아 dead 타이머가 끝나야 앎 | 기본 dead 40초 |
 
 두 번째 경우를 줄이려고 실장비에서는 BFD를 씁니다. 이 실습은 가상 이미지에서 BFD가 동작하지 않아 빼고 기본 타이머로 갔습니다([5편]({% post_url 2026-12-30-pnetlab-evpn-pitfalls %}) 9절).
@@ -201,9 +201,9 @@ RFC 7938은 언더레이를 eBGP로 짓는 문서입니다. 이 Pod는 기존 �
 
 | 선택지 | 장점 | 단점 | 판단 |
 |---|---|---|---|
-| 기존 스파인을 큰 장비로 교체 | 2단 유지, 홉 수 그대로 | 운영 중인 Pod를 멈춰야 함 | ✕ |
-| 새 Pod를 따로 짓고 DCI처럼 잇기 | Pod가 완전히 분리됨 | 같은 사이트인데 BGW 같은 경계가 더 생김 | ✕ |
-| **Super Spine으로 위에서 잇기** | 기존 Pod에는 위쪽 링크만 추가, Pod 단위로 늘림 | 홉이 늘고, 장비 층이 하나 더 생김 | ○ |
+| 기존 스파인을 큰 장비로 교체 | 2단 유지, 홉 수 그대로 | 운영 중인 Pod를 멈춰야 함 | 제외 |
+| 새 Pod를 따로 짓고 DCI처럼 잇기 | Pod가 완전히 분리됨 | 같은 사이트인데 BGW 같은 경계가 더 생김 | 제외 |
+| **Super Spine으로 위에서 잇기** | 기존 Pod에는 위쪽 링크만 추가, Pod 단위로 늘림 | 홉이 늘고, 장비 층이 하나 더 생김 | **선택** |
 
 Super Spine을 두면 위쪽 링크의 대역폭이 Pod 사이 통신의 상한이 됩니다. 계산은 단순합니다. 예를 들어 Pod 스파인 하나가 아래(리프 쪽)로 25 Gbps 32개, 위(SSP 쪽)로 100 Gbps 4개를 쓰면 이렇습니다.
 
@@ -233,7 +233,7 @@ interface Ethernet1/1
 | 줄 | 뜻 |
 |---|---|
 | `ip address 172.18.1.0/31` | 점대점 링크라 주소 두 개면 충분 (RFC 3021) |
-| `ip ospf network point-to-point` | DR/BDR 선출을 건너뜀. 이웃이 빨리 FULL이 되고 LSA도 줄어듦 |
+| `ip ospf network point-to-point` | DR/BDR 선출을 건너뜀. 네이버가 빨리 FULL이 되고 LSA도 줄어듦 |
 | `ip router ospf UNDERLAY area 0.0.0.0` | SSP 쪽 링크는 모두 Area 0 |
 | `ip pim sparse-mode` | 1세대 BUM 멀티캐스트가 이 링크로 다님 |
 
@@ -245,7 +245,7 @@ router ospf UNDERLAY
   log-adjacency-changes
 ```
 
-`log-adjacency-changes`는 이웃이 오르내릴 때 로그를 남깁니다. 2-4의 "언제 끊겼고 언제 붙었나"는 이 로그로 맞춥니다.
+`log-adjacency-changes`는 네이버가 오르내릴 때 로그를 남깁니다. 2-4의 "언제 끊겼고 언제 붙었나"는 이 로그로 맞춥니다.
 
 ## 6. 확인
 
@@ -256,7 +256,7 @@ router ospf UNDERLAY
 | 종단 | `ping 172.16.1.250 source <리프 루프백>` | RP에 닿는지 |
 | 장애 | 위쪽 링크 하나를 끊고 같은 명령 | 2/0 → 1/0, 메트릭 그대로, ping 계속 성공 |
 
-SSP의 이웃 표입니다. 지은 Pod 스파인이 두 대(OLD, NEW)라 이웃도 둘입니다.
+SSP의 네이버 표입니다. 지은 Pod 스파인이 두 대(OLD, NEW)라 네이버도 둘입니다.
 
 ```text
 A-SSP-1# show ip ospf neighbors vrf all
@@ -305,7 +305,7 @@ VTEP이 바깥 UDP 출발지 포트를 안쪽 패킷 헤더의 해시로 정하�
 <details markdown="1">
 <summary>5. 케이블이 뽑힌 장애와 중간 장비가 패킷을 버리는 장애는 복구 시간이 왜 다른가요?</summary>
 
-케이블이 뽑히면 인터페이스가 내려가 OSPF가 이웃을 바로 내립니다. 포트가 살아 있으면 hello가 안 오는 것으로만 알 수 있어 dead 타이머(기본 40초)가 끝나야 합니다. 이 차이를 줄이는 것이 BFD입니다.
+케이블이 뽑히면 인터페이스가 내려가 OSPF가 네이버를 바로 내립니다. 포트가 살아 있으면 hello가 안 오는 것으로만 알 수 있어 dead 타이머(기본 40초)가 끝나야 합니다. 이 차이를 줄이는 것이 BFD입니다.
 </details>
 
 ## 참고 문서
@@ -315,5 +315,5 @@ VTEP이 바깥 UDP 출발지 포트를 안쪽 패킷 헤더의 해시로 정하�
 - [RFC 7348 — VXLAN](https://www.rfc-editor.org/rfc/rfc7348) (5절 UDP 출발지 포트)
 - [RFC 4610 — Anycast-RP Using PIM](https://www.rfc-editor.org/rfc/rfc4610)
 - [RFC 7761 — PIM-SM](https://www.rfc-editor.org/rfc/rfc7761)
-- [RFC 3021 — 31비트 접두사 점대점 링크](https://www.rfc-editor.org/rfc/rfc3021)
+- [RFC 3021 — 31비트 프리픽스 점대점 링크](https://www.rfc-editor.org/rfc/rfc3021)
 - [Cisco Nexus 9000 Unicast Routing 설정 가이드 10.2(x) — OSPFv2](https://www.cisco.com/c/en/us/td/docs/dcn/nx-os/nexus9000/102x/configuration/Unicast-routing/cisco-nexus-9000-series-nx-os-unicast-routing-configuration-guide-release-102x/m_configuring_ospfv2.html) (기준 대역폭 40 Gb/s, maximum-paths 기본 8, hello 10 · dead 40)

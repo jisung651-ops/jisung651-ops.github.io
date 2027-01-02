@@ -46,8 +46,8 @@ EVPN 표준(RFC 7432, 8365, 9135, 9136)은 경로의 모양과 의미를 정합�
 | VXLAN 헤더 · UDP 4789 | ○ | | 그대로 통함 (Arista는 `vxlan udp-port 4789`로 명시) |
 | RT 값 | 자동 생성 규칙은 있음 | 자동값 형식 · 지원 여부 | **손으로 고정** `65000:VNI` |
 | RD 값 | 형식만 | 자동값 형식 | 서로 달라도 됨 (이름표일 뿐) |
-| 애니캐스트 게이트웨이 MAC | 정하지 않음 | 명령이 다름 | **같은 값으로** `0000.2222.3333` |
-| L3 VNI 표현 | 의미만 | NX-OS는 VLAN 필요, EOS는 불필요 | **VNI 번호만** 맞춤 |
+| Anycast 게이트웨이 MAC | 정하지 않음 | 명령이 다름 | **같은 값으로** `0000.2222.3333` |
+| L3 VNI 표현 | 의미만 | NX-OS는 전용 VLAN 필요(최근 버전에는 없이 쓰는 방식도 있음), EOS는 불필요 | **VNI 번호만** 맞춤 |
 | ARP 억제 · BUM 복제 방식 | 선택지만 | 기본값이 다름 | 동작으로 확인 |
 
 손으로 맞추는 값 셋(RT, 게이트웨이 MAC, L3 VNI 번호)이 틀리면 증상이 조용합니다. 세션은 붙고 경로도 오가는데 통신만 안 됩니다. 그래서 이 값들은 처음부터 규칙으로 정했습니다. RT는 `65000:VNI`, L3 VNI는 테넌트마다 5xxxx, L2 VNI는 `10000 + VLAN`입니다.
@@ -69,7 +69,7 @@ RD는 경로를 구분하는 이름표입니다. 같은 서브넷이라도 RD가
 | | iBGP + RR (부산) | eBGP (19편 실습) |
 |---|---|---|
 | 스파인이 RT를 모를 때 | RR이라 그대로 보관 · 반사 | `retain route-target all` 필요 |
-| 넥스트 홉 | iBGP라 바꾸지 않음 | `next-hop unchanged` 필요 |
+| next-hop | iBGP라 바꾸지 않음 | `next-hop unchanged` 필요 |
 | 언더레이 | 따로 (OSPF) | 같은 eBGP |
 | 자동 RT | 리프가 모두 같은 AS라 자동값도 같아질 수 있음 | AS가 달라 안 맞음 |
 
@@ -104,13 +104,13 @@ Neighbor        T    AS PfxRcd     Type-2     Type-3     Type-4     Type-5
 
 숫자마다 이유가 있습니다.
 
-| 이웃 | 숫자 | 왜 이 숫자인가 |
+| 피어 | 숫자 | 왜 이 숫자인가 |
 |---|---|---|
 | 리프 셋 | Type-3 8 | 리프마다 L2 VNI가 8개(VLAN 210 · 220 · 221 · 230 · 310 · 320 · 330 · 350). VNI마다 IMET 하나 |
 | 리프 셋 | Type-5 8 | 테넌트 게이트웨이 서브넷 8개를 `redistribute connected`로 광고 |
 | 리프 셋 | Type-2 0 | 이 순간 통신 중인 호스트가 없음 (실습 호스트가 조용할 때 수집) |
 | Border Leaf 둘 | Type-5 2 | 외부에서 받은 기본 경로를 VRF 둘(TN-WEB, TN-DAEHAN-ELEC)에. L2 VNI가 없으니 Type-3도 0 |
-| BGW | Type-2 12 | 서울에서 넘어온 L2 연장 VNI의 호스트 경로(MAC · MAC/IP)를 다시 만들어 광고 |
+| BGW | Type-2 12 | 서울에서 넘어온 L2 연장 VNI의 호스트 경로(MAC · MAC/IP) 9개를 다시 만들어 광고 + BGW가 직접 낸 MAC 3개 |
 | BGW | Type-3 3 | BGW의 L2 VNI 셋(10310 · 10330 · 10350) |
 | BGW | Type-5 2 | 서울에서 허용 목록으로 넘어온 서브넷 둘(10.3.1.0/24, 10.3.21.0/24) ([12편]({% post_url 2026-12-30-dci-type5-policy-l2-stretch %})) |
 | BGW | Type-4 1 | Multi-Site BGW가 같은 사이트 BGW끼리 BUM 담당(DF)을 정할 때 쓰는 Ethernet Segment 경로 (Cisco Multi-Site 설계 백서: 같은 사이트 BGW끼리 Type-4로 DF를 맞춤) |
@@ -121,7 +121,7 @@ Neighbor        T    AS PfxRcd     Type-2     Type-3     Type-4     Type-5
 
 | 개념 | 표준 | NX-OS | Arista EOS |
 |---|---|---|---|
-| EVPN 주소 패밀리 | RFC 7432, RFC 4760 | `address-family l2vpn evpn` | `address-family evpn` |
+| EVPN address-family | RFC 7432, RFC 4760 | `address-family l2vpn evpn` | `address-family evpn` |
 | 루트 리플렉터 | RFC 4456 | `route-reflector-client` | `route-reflector-client` |
 | VXLAN 캡슐화 · UDP 4789 | RFC 7348, RFC 8365 | `interface nve1` | `interface Vxlan1` |
 | L2 VNI → RT | RFC 8365 | `evpn` → `vni ... l2` | `router bgp` → `vlan` |
@@ -156,6 +156,7 @@ router bgp 65002
     update-source loopback0
     address-family l2vpn evpn
       send-community
+      send-community extended        ! RT 는 확장 커뮤니티. 빠지면 RT 가 떨어져 나감
       route-reflector-client
   neighbor 172.16.2.41
     inherit peer RR-CLIENT
@@ -208,7 +209,7 @@ mlag configuration
    peer-link Port-Channel10
 ```
 
-`no bgp default ipv4-unicast`는 Arista에서 자주 빠뜨리는 줄입니다. 이게 없으면 스파인과의 세션에 IPv4 주소 패밀리도 같이 켜집니다. 이 패브릭은 언더레이가 OSPF라 BGP로 IPv4를 주고받을 이유가 없습니다.
+`no bgp default ipv4-unicast`는 Arista에서 자주 빠뜨리는 줄입니다. 이게 없으면 스파인과의 세션에 IPv4 address-family(주소 체계)도 같이 켜집니다. 이 패브릭은 언더레이가 OSPF라 BGP로 IPv4를 주고받을 이유가 없습니다.
 
 ## 6. 확인: 다른 장비에서 맞았는지 본다
 
@@ -234,7 +235,7 @@ peer-link status                   :                  Up
 system-id                          :   52:08:2a:f1:42:59
 ```
 
-VTEP 172.17.2.101의 router-mac이 MLAG 시스템 ID(`52:08:2a:f1:42:59`)와 같습니다. 두 리프가 같은 router-mac을 광고하고 있다는 뜻입니다. 단독 리프 B-LF-3(.43)은 자기 장비 MAC을 씁니다. 같은 서브넷에 넥스트 홉이 둘이라 ECMP로 나뉩니다.
+VTEP 172.17.2.101의 router-mac이 MLAG 시스템 ID(`52:08:2a:f1:42:59`)와 같습니다. 두 리프가 같은 router-mac을 광고하고 있다는 뜻입니다. 단독 리프 B-LF-3(.43)은 자기 장비 MAC을 씁니다. 같은 서브넷에 next-hop(다음 홉)이 둘이라 ECMP로 나뉩니다.
 
 ### 원격 VTEP: flood와 unicast의 차이
 
@@ -254,11 +255,11 @@ VTEP               Tunnel Type(s)
 | VTEP | 무엇 | 왜 이 종류 |
 |---|---|---|
 | .43 | B-LF-3 | 같은 L2 VNI가 있어 Type-3을 받음 → BUM 복제 대상(flood) |
-| .51 · .52 | Border Leaf | L2 VNI가 없음 → Type-3이 없으니 flood 아님. Type-5 넥스트 홉으로만(unicast) |
+| .51 · .52 | Border Leaf | L2 VNI가 없음 → Type-3이 없으니 flood 아님. Type-5 next-hop으로만(unicast) |
 | .61 | BGW의 PIP | 사이트 안 BUM은 BGW도 PIP로 받음 → flood |
-| .200 | 부산 BGW VIP | 서울에서 넘어온 경로의 넥스트 홉 → unicast |
+| .200 | 부산 BGW VIP | 서울에서 넘어온 경로의 next-hop → unicast |
 
-이 표는 [3편]({% post_url 2026-12-30-bum-flood-learn-vs-evpn %})의 내용을 그대로 확인시켜 줍니다. BUM 복제 목록(flood)은 Type-3에서, 유니캐스트 터널은 Type-2 · 5의 넥스트 홉에서 옵니다. Cisco BGW와 Arista 리프가 같은 규칙으로 서로를 분류하고 있습니다.
+이 표는 [3편]({% post_url 2026-12-30-bum-flood-learn-vs-evpn %})의 내용을 그대로 확인시켜 줍니다. BUM 복제 목록(flood)은 Type-3에서, 유니캐스트 터널은 Type-2 · 5의 next-hop에서 옵니다. Cisco BGW와 Arista 리프가 같은 규칙으로 서로를 분류하고 있습니다.
 
 ## 7. 운영하며 만난 벤더 차이
 
@@ -267,11 +268,11 @@ VTEP               Tunnel Type(s)
 | 상황 | NX-OS | Arista EOS | 영향 |
 |---|---|---|---|
 | BGP 동작 모델 | 해당 없음 | 4.29 기본이 ribd. EVPN은 multi-agent 필요, 바꾸면 재부팅 | Day-0에 넣어야 함 |
-| 이웃 shutdown 되돌리기 | `no neighbor ... shutdown` 하면 원래대로 | `no ...`가 설정에 `no neighbor ... shutdown` 줄을 남김. `default neighbor ... shutdown`이라야 원래 상태 | 변경 전후 설정 비교가 어긋남 |
+| 피어 shutdown 되돌리기 | `no neighbor ... shutdown` 하면 원래대로 | `no ...`가 설정에 `no neighbor ... shutdown` 줄을 남김. `default neighbor ... shutdown`이라야 원래 상태 | 변경 전후 설정 비교가 어긋남 |
 | 설정 출력 | 주석 줄이 붙기도 함 | 들여쓰기 3칸, `!` 구분 | 자동 비교 도구가 둘을 따로 다뤄야 함 |
 | 가상 이미지의 ACL · PBR | 받지만 집행은 확인 못함 | vEOS-lab은 SVI ACL 명령 거부, PBR은 "적용됨"으로 나오지만 패킷은 안 돌아감 | 가상 랩에서 보안 정책 시험은 장비 밖에서 |
 
-둘째 줄은 자동화 도구를 만들다 겪었습니다. 장애 시험으로 이웃을 내렸다가 `no`로 되돌렸는데, Arista는 그 줄을 설정에 남겨서 시험 전후 설정이 달라졌습니다. 같은 "되돌리기"인데 벤더마다 의미가 다릅니다.
+둘째 줄은 자동화 도구를 만들다 겪었습니다. 장애 시험으로 피어를 내렸다가 `no`로 되돌렸는데, Arista는 그 줄을 설정에 남겨서 시험 전후 설정이 달라졌습니다. 같은 "되돌리기"인데 벤더마다 의미가 다릅니다.
 
 넷째 줄은 실습 환경의 한계라 실장비와 다릅니다. 다만 가상 랩에서 "ACL을 넣었더니 막혔다"를 확인했다고 믿기 전에, 실제로 패킷이 막혔는지 봐야 한다는 교훈은 남습니다.
 
@@ -282,7 +283,7 @@ VTEP               Tunnel Type(s)
 | 세션 · 경로는 있는데 같은 VNI끼리 통신 안 됨 | 벤더별 자동 RT가 달라서 import 안 됨 | RT 고정, 양쪽에서 경로의 RT 비교 |
 | 다른 서브넷 호스트가 MLAG 쌍 뒤로 가끔 안 감 | 두 리프의 router-mac이 다름 | `vxlan virtual-router encapsulation mac-address mlag-system-id`, 다른 장비에서 router-mac 확인 |
 | Arista 리프에서 EVPN 경로를 안 받음 | ribd 모델 | multi-agent + 재부팅, `show ip route summary`의 동작 모델 줄로 확인 |
-| 호스트를 옮기면 게이트웨이 ARP가 다시 필요 | 벤더별 애니캐스트 MAC이 다름 | 같은 MAC으로 |
+| 호스트를 옮기면 게이트웨이 ARP가 다시 필요 | 벤더별 Anycast MAC이 다름 | 같은 MAC으로 |
 | Arista 세션에 IPv4 패밀리까지 켜짐 | `no bgp default ipv4-unicast` 없음 | 넣음 |
 | 장애 시험 뒤 설정 비교에 차이가 남음 | Arista `no` vs `default` | 되돌리기는 `default` |
 
@@ -291,7 +292,7 @@ VTEP               Tunnel Type(s)
 <details markdown="1">
 <summary>1. 벤더를 섞을 때 손으로 같은 값을 맞춰야 하는 셋은?</summary>
 
-RT, 애니캐스트 게이트웨이 MAC, L3 VNI 번호입니다. 표준이 형식은 정해도 값은 운영자에게 맡기고, 벤더마다 자동값이나 기본값이 다를 수 있습니다. RD는 달라도 됩니다.
+RT, Anycast 게이트웨이 MAC, L3 VNI 번호입니다. 표준이 형식은 정해도 값은 운영자에게 맡기고, 벤더마다 자동값이나 기본값이 다를 수 있습니다. RD는 달라도 됩니다.
 </details>
 
 <details markdown="1">
@@ -303,7 +304,7 @@ RT, 애니캐스트 게이트웨이 MAC, L3 VNI 번호입니다. 표준이 형�
 <details markdown="1">
 <summary>3. Border Leaf가 리프의 원격 VTEP 목록에 unicast로만 나오는 이유는?</summary>
 
-Border Leaf에는 L2 VNI가 없어서 Type-3(IMET)을 보내지 않습니다. BUM 복제 목록은 Type-3에서 만들어지니 flood 대상이 아니고, Type-5의 넥스트 홉으로만 쓰입니다.
+Border Leaf에는 L2 VNI가 없어서 Type-3(IMET)을 보내지 않습니다. BUM 복제 목록은 Type-3에서 만들어지니 flood 대상이 아니고, Type-5의 next-hop으로만 쓰입니다.
 </details>
 
 <details markdown="1">

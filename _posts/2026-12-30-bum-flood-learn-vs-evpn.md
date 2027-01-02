@@ -233,7 +233,7 @@ VTEP               Tunnel Type(s)
 172.17.2.200       unicast
 ```
 
-`flood`가 붙은 VTEP은 BUM 복제 대상, `unicast`만 있는 VTEP은 Type-2 · Type-5로 유니캐스트만 주고받는 상대입니다. 172.17.2.51은 L3 경로만 주고받는 보더 리프라 `unicast`만 있습니다.
+`flood`가 붙은 VTEP은 BUM 복제 대상, `unicast`만 있는 VTEP은 Type-2 · Type-5로 유니캐스트만 주고받는 상대입니다. 172.17.2.51은 L3 경로만 주고받는 Border Leaf라 `unicast`만 있습니다.
 
 ## 7. 자주 하는 실수
 

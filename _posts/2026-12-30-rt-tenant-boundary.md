@@ -15,7 +15,7 @@ tags: [EVPN, VRF, Route-Target, Border-Leaf, Multi-Tenancy]
 **이 글에서 알게 되는 것**
 
 - RT는 정확히 무엇을 정하고, RD와는 무엇이 다른가
-- VRF가 없는 장비에 EVPN 경로가 오면 어떻게 되는가
+- 맞는 VRF가 없는 장비에 EVPN 경로가 오면 어떻게 되는가
 - "VRF를 어디에 두느냐"로 테넌트의 출구를 정하면 필터보다 무엇이 나은가
 </div>
 
@@ -47,15 +47,23 @@ EVPN은 MPLS L3VPN(RFC 4364)의 개념을 그대로 가져왔습니다. 경로�
 
 RD는 "이름표", RT는 "받는 사람 주소"라고 생각하면 됩니다. 경계를 정하는 것은 RT입니다.
 
-### 2-2. import 규칙: 맞는 VRF가 없으면 버린다
+### 2-2. import 규칙: 맞는 VRF가 없으면 들어갈 곳이 없다
 
 EVPN 경로를 받은 장비는 이렇게 판단합니다.
 
 1. 경로에 붙은 RT를 봅니다.
 2. 내 VRF 중에 그 RT를 import하는 것이 있으면, 그 VRF의 라우팅 테이블에 넣습니다.
-3. 없으면 **버립니다.**
+3. 없으면 **어느 VRF에도 넣지 않습니다.**
 
-3번이 핵심입니다. 넣을 곳이 없는 경로를 들고 있을 이유가 없으니 버리는 것이 기본 동작입니다. 예외는 루트 리플렉터입니다. 스파인은 VRF가 없지만 다른 장비에게 경로를 반사해야 하니 RT와 상관없이 모두 갖고 있습니다.
+3번이 핵심입니다. VRF에 안 들어간 경로는 패킷을 보내는 데 쓰이지 않습니다.
+
+그 경로를 BGP 표에서까지 지우는지는 장비마다 다릅니다.
+
+| 장비 | 맞는 VRF가 없는 경로 |
+|---|---|
+| NX-OS (BGW) | BGP 표에서도 버림 |
+| Arista (Border Leaf) | BGP 표에는 남겨 두고 VRF에는 안 넣음 (6절 출력) |
+| 루트 리플렉터 (스파인) | 다른 장비에 반사해야 하니 RT와 상관없이 모두 갖고 있음 |
 
 ![기본 경로가 퍼지는 길](/assets/img/rt/rt-flow.svg)
 
@@ -67,7 +75,7 @@ Border Leaf가 외부에서 받은 기본 경로(0.0.0.0/0)를 Type-5로 광고�
 | 리프의 TN-INTERLINK | 아니오 (50301만) | 안 들어감 → 연동망에는 기본 경로가 없음 |
 | BGW | TN-WEB VRF가 없음 | 버림 → 쇼핑몰 경로가 서울로 넘어가지 않음 |
 
-반대 방향도 같습니다. 연동망 경로(RT 65000:50301)는 Border Leaf에 TN-INTERLINK VRF가 없으니 Border Leaf에서 버려집니다. 외부 라우터 쪽으로 광고될 길이 처음부터 없습니다.
+반대 방향도 같습니다. 연동망 경로(RT 65000:50301)는 Border Leaf에 TN-INTERLINK VRF가 없으니 어느 라우팅 테이블에도 들어가지 못합니다. 외부 라우터 쪽으로 광고될 길이 처음부터 없습니다.
 
 ### 2-3. 그래서 VRF를 어디에 두느냐가 경계가 된다
 
@@ -167,7 +175,7 @@ router bgp 65002
       neighbor 172.20.2.1 remote-as 65012
       neighbor 172.20.2.1 route-map RM-EXT-IN in        ! 외부에서는 기본 경로만
       neighbor 172.20.2.1 route-map RM-WEB-EXT-OUT out  ! 밖으로는 공개 대역만
-      neighbor 172.20.2.1 maximum-routes 10             ! 외부가 실수로 많이 보내도 막아 줌
+      neighbor 172.20.2.1 maximum-routes 10             ! 10개를 넘게 보내면 세션을 내림
 ```
 
 필터가 없는 것은 아닙니다. 다만 필터가 하는 일이 다릅니다. 여기서 route-map은 "어느 테넌트가 나가느냐"가 아니라 **이미 나가기로 한 테넌트가 무엇을 주고받느냐**를 정합니다. 외부에서 받는 것은 기본 경로 하나, 밖으로 주는 것은 공개 대역 하나입니다. 경계는 VRF 배치가, 내용은 정책이 맡습니다.
@@ -214,8 +222,8 @@ Gateway of last resort is not set
 
 | VRF | 읽는 법 |
 |---|---|
-| TN-WEB | 기본 경로의 넥스트 홉 172.17.2.52는 Border Leaf VTEP. 인터넷으로만 나감 |
-| TN-INTERLINK | `Gateway of last resort is not set` = 기본 경로 없음. 서울 대역(10.3.1.0/24)만 있고 넥스트 홉 172.17.2.200은 BGW VIP |
+| TN-WEB | 기본 경로의 next-hop 172.17.2.52는 Border Leaf VTEP. 인터넷으로만 나감 |
+| TN-INTERLINK | `Gateway of last resort is not set` = 기본 경로 없음. 서울 대역(10.3.1.0/24)만 있고 next-hop 172.17.2.200은 BGW VIP |
 | TN-DAEHAN-ELEC | 기본 경로는 Border Leaf(.51), 서울 호스트는 BGW VIP(.200). 출구 두 개를 다 씀 |
 | TN-DAEHAN-PAY | 직접 연결된 대역뿐. 어디서도 경로를 받지 않음 |
 
@@ -232,6 +240,16 @@ No IP Route Table for VRF "TN-WEB"
 ```
 
 경계 시험에서 가장 강한 증거입니다. "막혀 있다"가 아니라 "테이블이 없다"입니다. ping 시험은 방화벽 정책 때문에 실패할 수도 있어서, 이것 하나만으로는 경계를 증명하지 못합니다.
+
+같은 Border Leaf의 **BGP 표**를 보면 연동망 경로가 남아 있습니다(일부).
+
+```text
+B-BL-1#show bgp evpn
+ * >Ec    RD: 172.16.2.41:50301 ip-prefix 10.3.2.0/24
+                                 172.17.2.101          -       100     0       i Or-ID: 172.16.2.41 C-LST: 172.16.2.22
+```
+
+경계가 샌 것이 아닙니다. 받은 경로를 들고만 있고, 넣을 VRF가 없어 쓰지 못하는 상태입니다. 그래서 경계는 BGP 표가 아니라 **VRF 라우팅 표**로 확인합니다.
 
 있어야 할 쪽도 확인합니다.
 
@@ -286,13 +304,13 @@ BGP is disabled for VRF TN-CLOUD-CUST (Missing Router ID)
 <details markdown="1">
 <summary>1. RD와 RT 중 어느 것이 경로가 어느 VRF에 들어갈지 정하나요?</summary>
 
-RT입니다. RD는 테넌트끼리 같은 주소를 써도 경로를 구분하기 위한 이름표이고, RT는 어느 VRF가 그 경로를 import할지 정하는 꼬리표입니다.
+RT입니다. RD는 테넌트끼리 같은 주소를 써도 경로를 구분하기 위한 이름표이고, RT는 어느 VRF가 그 경로를 import할지 정하는 태그입니다.
 </details>
 
 <details markdown="1">
 <summary>2. VRF가 없는 리프에 그 테넌트 RT가 붙은 Type-5가 오면 어떻게 되나요? 스파인이라면?</summary>
 
-리프는 넣을 VRF가 없으니 버립니다. 스파인이 루트 리플렉터라면 다른 장비에 반사해야 하므로 RT와 상관없이 가지고 있습니다.
+리프는 어느 VRF에도 넣지 않아 트래픽에 쓰지 않습니다. BGP 표에서까지 지우는지는 장비마다 다릅니다. 스파인이 루트 리플렉터라면 다른 장비에 반사해야 하므로 RT와 상관없이 가지고 있습니다.
 </details>
 
 <details markdown="1">
@@ -310,7 +328,7 @@ RT입니다. RD는 테넌트끼리 같은 주소를 써도 경로를 구분하�
 <details markdown="1">
 <summary>5. 리프의 TN-INTERLINK에 "Gateway of last resort is not set"이 찍혔습니다. 정상인가요?</summary>
 
-정상입니다. 연동망은 인터넷 출구가 없게 설계했으니 기본 경로가 없어야 맞습니다. 서울 대역만 BGW VIP를 넥스트 홉으로 들어와 있으면 됩니다.
+정상입니다. 연동망은 인터넷 출구가 없게 설계했으니 기본 경로가 없어야 맞습니다. 서울 대역만 BGW VIP를 next-hop(다음 홉)으로 들어와 있으면 됩니다.
 </details>
 
 ## 참고 문서

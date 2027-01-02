@@ -29,7 +29,7 @@ EVPN 실습을 하다 보면 정작 EVPN을 보는 시간보다 랩을 다시 �
 | VTEP 주소 | 2 |
 | 링크 주소 (/31) | 4개 링크 × 2 = 8 |
 | BGP AS | 3 (스파인 공통 1 + 리프마다 1) |
-| BGP 이웃 | 언더레이 8 + 오버레이 8 (양쪽에서 셈) |
+| BGP 피어 | 언더레이 8 + 오버레이 8 (양쪽에서 셈) |
 | VNI · RT · 게이트웨이 | L2 VNI 2, L3 VNI 1, RT 3, 게이트웨이 2 |
 
 장비가 늘면 이 표는 곱으로 늘어납니다. 더 큰 문제는 이 값들이 **서로 맞아야** 한다는 점입니다. 링크 한쪽 주소가 틀리면 BGP가 안 붙고, RT 하나가 틀리면 같은 VNI인데 통신이 안 됩니다. 이런 실수는 설정을 넣을 때가 아니라 한참 뒤 ping이 안 될 때 드러납니다.
@@ -116,8 +116,8 @@ tenants:
 
 | 단계 | 기대는 것 | 그래서 관문에서 보는 것 |
 |---|---|---|
-| 언더레이 | 링크 주소 · MTU | eBGP 이웃이 다 붙었나, VTEP끼리 루프백 출발로 ping이 되나 |
-| 오버레이 | 루프백끼리 닿아야 EVPN 세션이 열림 | EVPN 이웃이 다 붙었나 |
+| 언더레이 | 링크 주소 · MTU | eBGP 피어가 다 붙었나, VTEP끼리 루프백 출발로 ping이 되나 |
+| 오버레이 | 루프백끼리 닿아야 EVPN 세션이 열림 | EVPN 피어가 다 붙었나 |
 | 테넌트 | EVPN이 Type-3을 날라야 원격 VTEP이 생김 | 리프마다 원격 VTEP이 보이나 |
 | 호스트 | 게이트웨이 · VNI 매핑 · 원격 MAC | 게이트웨이, 같은 VLAN(L2), 다른 VLAN(L3) ping |
 
@@ -137,22 +137,22 @@ tenants:
 
 ### 2-4. 오버레이: 스파인은 VNI가 없는데 EVPN을 날라야 한다
 
-EVPN 세션은 링크 주소가 아니라 **루프백 사이**에 맺습니다. 링크 하나가 끊겨도 다른 경로로 세션이 유지되게 하려는 것입니다. eBGP는 기본으로 이웃이 바로 붙어 있다고 보니 `ebgp-multihop`이 필요합니다.
+EVPN 세션은 링크 주소가 아니라 **루프백 사이**에 맺습니다. 링크 하나가 끊겨도 다른 경로로 세션이 유지되게 하려는 것입니다. eBGP는 기본으로 피어가 바로 붙어 있다고 보니 `ebgp-multihop`이 필요합니다.
 
 스파인에서 두 가지를 더 해야 합니다.
 
 | 문제 | 왜 생기나 | 해결 |
 |---|---|---|
 | 스파인이 EVPN 경로를 버림 | 스파인에는 VNI도 VRF도 없어서, 아무 RT도 import하지 않음. eBGP에서는 import하지 않는 RT의 경로를 버림 | NX-OS `retain route-target all` |
-| 넥스트 홉이 스파인으로 바뀜 | eBGP는 경로를 넘길 때 넥스트 홉을 자기 주소로 바꿈. 그러면 리프가 스파인을 VTEP으로 알고 터널을 엶 | NX-OS는 `set ip next-hop unchanged` 루트맵, vEOS는 `next-hop-unchanged` |
+| next-hop이 스파인으로 바뀜 | eBGP는 경로를 넘길 때 next-hop을 자기 주소로 바꿈. 그러면 리프가 스파인을 VTEP으로 알고 터널을 엶 | NX-OS는 `set ip next-hop unchanged` 루트맵, vEOS는 `next-hop-unchanged` |
 
-iBGP와 루트 리플렉터로 오버레이를 짓는 패브릭에서는 둘 다 필요 없습니다. 루트 리플렉터는 RT와 상관없이 경로를 반사하고 넥스트 홉도 그대로 둡니다. [11편]({% post_url 2026-12-30-evpn-multisite-pip-vip %})의 사이트 내부가 이 방식이었습니다. eBGP 오버레이를 고르면 이 두 줄이 그 대가입니다.
+iBGP와 루트 리플렉터로 오버레이를 짓는 패브릭에서는 둘 다 필요 없습니다. 루트 리플렉터는 RT와 상관없이 경로를 반사하고 next-hop(다음 홉)도 그대로 둡니다. [11편]({% post_url 2026-12-30-evpn-multisite-pip-vip %})의 사이트 내부가 이 방식이었습니다. eBGP 오버레이를 고르면 이 두 줄이 그 대가입니다.
 
 ### 2-5. RT: 자동 값이 왜 안 맞나
 
 NX-OS에서 `route-target auto`를 쓰면 RT를 **자기 AS:VNI**로 만듭니다. 리프가 모두 같은 AS인 iBGP 패브릭에서는 다 같은 값이 나와서 편합니다. 그런데 리프마다 AS가 다르면 leaf-1은 65001:10010, leaf-2는 65002:10010을 만듭니다. 서로의 경로를 import하지 않으니 같은 VNI인데 붙지 않습니다.
 
-그래서 RT를 `rt_asn:VNI`로 고정했습니다. 의도 파일의 `rt_asn` 하나로 모든 리프가 같은 값을 씁니다. 여기서 65000은 실제 AS일 필요가 없습니다. RT는 "이 경로를 누가 가져갈지" 정하는 꼬리표일 뿐입니다.
+그래서 RT를 `rt_asn:VNI`로 고정했습니다. 의도 파일의 `rt_asn` 하나로 모든 리프가 같은 값을 씁니다. 여기서 65000은 실제 AS일 필요가 없습니다. RT는 "이 경로를 누가 가져갈지" 정하는 태그일 뿐입니다.
 
 ### 2-6. 벤더를 섞을 때 맞춘 것
 
@@ -228,7 +228,7 @@ router bgp 65000
     ebgp-multihop 3
     address-family l2vpn evpn
       send-community extended          ! RT 는 확장 커뮤니티로 실림
-      route-map LK-NH-UNCHANGED out    ! 넥스트 홉 = 원래 리프 VTEP
+      route-map LK-NH-UNCHANGED out    ! next-hop = 원래 리프 VTEP
 ```
 
 **리프(vEOS) 테넌트.** L3 VNI에 VLAN이 없고, 게이트웨이는 `ip address virtual`입니다.
@@ -374,9 +374,9 @@ NX-OS의 자동 RT는 자기 AS:VNI라서 리프마다 다른 RT가 만들어집
 </details>
 
 <details markdown="1">
-<summary>4. 오버레이 관문에서 EVPN 이웃이 1/2로 멈췄습니다. 가장 먼저 의심할 층은?</summary>
+<summary>4. 오버레이 관문에서 EVPN 피어가 1/2로 멈췄습니다. 가장 먼저 의심할 층은?</summary>
 
-언더레이입니다. EVPN 세션은 루프백 사이에 맺으니, 그 이웃의 루프백까지 언더레이 경로가 있는지(루프백을 광고했는지, 링크 eBGP가 붙었는지)부터 봅니다. 언더레이 관문을 통과했다면 다음은 `ebgp-multihop`, `update-source`, 상대 AS 같은 세션 설정입니다.
+언더레이입니다. EVPN 세션은 루프백 사이에 맺으니, 그 피어의 루프백까지 언더레이 경로가 있는지(루프백을 광고했는지, 링크 eBGP가 붙었는지)부터 봅니다. 언더레이 관문을 통과했다면 다음은 `ebgp-multihop`, `update-source`, 상대 AS 같은 세션 설정입니다.
 </details>
 
 <details markdown="1">
